@@ -20,10 +20,32 @@
 #   USA                                                                   *
 # **************************************************************************
 
-#these tests require QApplication in order to process events while waiting for 
+#these tests require QApplication in order to process events while waiting for
 #threads to complete
+import FreeCAD
+
+if not FreeCAD.GuiUp:
+    raise RuntimeError(
+        "TestTechDrawGui requires GUI mode. Run with FreeCAD (-t TestTechDrawGui), "
+        "not FreeCADCmd."
+    )
+
+try:
+    from PySide import QtWidgets
+    _qapp = QtWidgets.QApplication.instance()
+except Exception:
+    from PySide import QtGui
+    _qapp = QtGui.QApplication.instance()
+
+if _qapp is None:
+    raise RuntimeError(
+        "TestTechDrawGui requires QApplication. Run with FreeCAD (-t TestTechDrawGui), "
+        "not FreeCADCmd."
+    )
+
 from TDTest.DrawViewSectionTest import DrawViewSectionTest  # noqa: F401
 from TDTest.DrawViewPartTest import DrawViewPartTest  # noqa: F401
 from TDTest.DrawViewDetailTest import DrawViewDetailTest  # noqa: F401
 from TDTest.DrawViewDimensionTest import DrawViewDimensionTest  # noqa: F401
+from TDTest.DrawViewOrdinateLayoutTest import DrawViewOrdinateLayoutTest  # noqa: F401
 

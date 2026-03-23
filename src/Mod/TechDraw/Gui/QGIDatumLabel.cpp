@@ -48,6 +48,7 @@ namespace TechDrawGui {
 
 QGIDatumLabel::QGIDatumLabel() : m_dragState(DragState::NoDrag)
 {
+    m_allowSnap = true;
     verticalSep = false;
 
     parent = nullptr;
@@ -110,12 +111,15 @@ QVariant QGIDatumLabel::itemChange(GraphicsItemChange change, const QVariant& va
             }
         }
     }
-    else if (change == ItemPositionHasChanged && scene()) {
-        if (!(QApplication::keyboardModifiers() & Qt::AltModifier)) {
-            QPointF newPos = value.toPointF();    //position within parent!
+    else if (change == ItemPositionChange && scene()) {
+        const bool interactiveMove = QApplication::mouseButtons() != Qt::NoButton;
+        if (m_allowSnap && interactiveMove && !(QApplication::keyboardModifiers() & Qt::AltModifier)) {
+            QPointF newPos = value.toPointF();    // position within parent
             snapPosition(newPos);
+            return newPos;
         }
-
+    }
+    else if (change == ItemPositionHasChanged && scene()) {
         m_dragState = DragState::Dragging;
         Q_EMIT dragging(m_ctrl);
     }
@@ -239,7 +243,6 @@ void QGIDatumLabel::snapPosition(QPointF& pos)
     }
 
 
-    setPos(pos); // no infinite loop because if pos doesn't change then itemChanged is not triggered.
 }
 
 void QGIDatumLabel::mousePressEvent(QGraphicsSceneMouseEvent* event)
@@ -374,7 +377,10 @@ void QGIDatumLabel::setPosFromCenter(const double& xCenter, const double& yCente
     Base::Vector2d centerOffset = getPosToCenterVec();
     double xTopLeft = xCenter - centerOffset.x;
     double yTopLeft = yCenter - centerOffset.y;
+    const bool prevAllowSnap = m_allowSnap;
+    m_allowSnap = false;
     setPos(xTopLeft, yTopLeft);
+    m_allowSnap = prevAllowSnap;
     updateChildren();
 }
 

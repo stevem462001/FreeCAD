@@ -46,6 +46,7 @@
 #include "DrawViewDetail.h"
 #include "DrawViewDimension.h"
 #include "DrawViewDimExtent.h"
+#include "DrawViewOrdinateDimension.h"
 #include "DrawViewDraft.h"
 #include "DrawView.h"
 #include "DrawViewImage.h"
@@ -95,6 +96,7 @@ PyMOD_INIT_FUNC(TechDraw)
     TechDraw::DrawComplexSection     ::init();
     TechDraw::DrawViewDimension   ::init();
     TechDraw::DrawViewDimExtent   ::init();
+    TechDraw::DrawViewOrdinateDimension::init();
     TechDraw::LandmarkDimension     ::init();
     TechDraw::DrawProjGroup       ::init();
     TechDraw::DrawProjGroupItem   ::init();

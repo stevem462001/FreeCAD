@@ -26,6 +26,7 @@
 #include <string>
 
 #include <App/Document.h>
+#include <App/Application.h>
 #include <Base/Exception.h>
 #include <Base/Placement.h>
 #include <Base/Tools.h>
@@ -33,6 +34,17 @@
 #include "Datums.h"
 
 using namespace App;
+
+namespace
+{
+bool originPointElementEnabled()
+{
+    auto params = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Document");
+    return params->GetBool("EnableOriginPointElement",
+                           params->GetBool("MigrateOriginPoint", false));
+}
+}
 
 PROPERTY_SOURCE(App::DatumElement, App::GeoFeature)
 PROPERTY_SOURCE(App::Plane, App::DatumElement)
@@ -262,7 +274,18 @@ const std::vector<LocalCoordinateSystem::SetupData>& LocalCoordinateSystem::getS
 {
     using std::numbers::pi;
 
-    static const std::vector<SetupData> setupData = {
+    static const std::vector<SetupData> setupDataLegacy = {
+        // clang-format off
+        {App::Line::getClassTypeId(),  AxisRoles[0],  tr("X-axis"),   Base::Rotation()},
+        {App::Line::getClassTypeId(),  AxisRoles[1],  tr("Y-axis"),   Base::Rotation(Base::Vector3d(1, 1, 1), pi * 2 / 3)},
+        {App::Line::getClassTypeId(),  AxisRoles[2],  tr("Z-axis"),   Base::Rotation(Base::Vector3d(1,-1, 1), pi * 2 / 3)},
+        {App::Plane::getClassTypeId(), PlaneRoles[0], tr("XY-plane"), Base::Rotation()},
+        {App::Plane::getClassTypeId(), PlaneRoles[1], tr("XZ-plane"), Base::Rotation(1.0, 0.0, 0.0, 1.0)},
+        {App::Plane::getClassTypeId(), PlaneRoles[2], tr("YZ-plane"), Base::Rotation(Base::Vector3d(1, 1, 1), pi * 2 / 3)}
+        // clang-format on
+    };
+
+    static const std::vector<SetupData> setupDataWithPoint = {
         // clang-format off
         {App::Line::getClassTypeId(),  AxisRoles[0],  tr("X-axis"),   Base::Rotation()},
         {App::Line::getClassTypeId(),  AxisRoles[1],  tr("Y-axis"),   Base::Rotation(Base::Vector3d(1, 1, 1), pi * 2 / 3)},
@@ -273,7 +296,8 @@ const std::vector<LocalCoordinateSystem::SetupData>& LocalCoordinateSystem::getS
         {App::Point::getClassTypeId(), PointRoles[0], tr("Origin"),   Base::Rotation()}
         // clang-format on
     };
-    return setupData;
+
+    return originPointElementEnabled() ? setupDataWithPoint : setupDataLegacy;
 }
 
 DatumElement* LocalCoordinateSystem::createDatum(const SetupData& data)
@@ -338,8 +362,39 @@ void LocalCoordinateSystem::onDocumentRestored()
 {
     GeoFeature::onDocumentRestored();
 
-    // In 0.22 origins did not have point.
-    migrateOriginPoint();
+    if (originPointElementEnabled()) {
+        // In 0.22 origins did not have point.
+        migrateOriginPoint();
+        return;
+    }
+
+    // Compatibility mode: strip App::Point origin elements so saved files remain loadable
+    // in builds that do not support App::Point as a document object type.
+    auto features = OriginFeatures.getValues();
+    std::vector<App::DocumentObject*> kept;
+    kept.reserve(features.size());
+    std::vector<std::string> removeNames;
+    for (auto* obj : features) {
+        const bool isOriginPoint = obj && obj->isDerivedFrom<App::Point>()
+            && obj->isDerivedFrom<App::DatumElement>()
+            && strcmp(static_cast<App::DatumElement*>(obj)->Role.getValue(), PointRoles[0]) == 0;
+        if (isOriginPoint) {
+            removeNames.emplace_back(obj->getNameInDocument());
+        }
+        else {
+            kept.push_back(obj);
+        }
+    }
+    if (kept.size() != features.size()) {
+        OriginFeatures.setValues(kept);
+        App::Document* doc = getDocument();
+        for (const auto& name : removeNames) {
+            auto* obj = doc ? doc->getObject(name.c_str()) : nullptr;
+            if (obj && !obj->isRemoving()) {
+                doc->removeObject(name.c_str());
+            }
+        }
+    }
 }
 
 void LocalCoordinateSystem::migrateOriginPoint()

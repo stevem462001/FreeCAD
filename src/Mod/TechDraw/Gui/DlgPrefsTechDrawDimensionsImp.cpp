@@ -29,6 +29,7 @@
 #include "ui_DlgPrefsTechDrawDimensions.h"
 #include "DrawGuiUtil.h"
 #include "PreferencesGui.h"
+#include <QCheckBox>
 
 
 using namespace TechDrawGui;
@@ -44,6 +45,21 @@ DlgPrefsTechDrawDimensionsImp::DlgPrefsTechDrawDimensionsImp( QWidget* parent )
     ui->plsb_FontSize->setMinimum(0);
     ui->plsb_ArrowSize->setUnit(Base::Unit::Length);
     ui->plsb_ArrowSize->setMinimum(0);
+    ui->plsbOrdSnapStep->setUnit(Base::Unit::Length);
+    ui->plsbOrdSnapStep->setMinimum(0);
+    ui->plsbOrdTextClearance->setUnit(Base::Unit::Length);
+    ui->plsbOrdTextClearance->setMinimum(0);
+    ui->plsbOrdJogStubLength->setUnit(Base::Unit::Length);
+    ui->plsbOrdJogStubLength->setMinimum(0);
+    ui->pdsbOrdJogStubPercent->setMinimum(0.0);
+    ui->pdsbOrdJogStubPercent->setMaximum(45.0);
+    ui->pdsbOrdJogStubPercent->setSingleStep(1.0);
+    ui->pdsbOrdJogStubPercent->setSuffix(tr("%"));
+    ui->pdsbOrdJogStubPercent->setEnabled(ui->cbOrdJogStubUsePercent->isChecked());
+    connect(ui->cbOrdJogStubUsePercent,
+            &QCheckBox::toggled,
+            ui->pdsbOrdJogStubPercent,
+            &QWidget::setEnabled);
 }
 
 DlgPrefsTechDrawDimensionsImp::~DlgPrefsTechDrawDimensionsImp()
@@ -66,6 +82,16 @@ void DlgPrefsTechDrawDimensionsImp::saveSettings()
     ui->pdsbGapISO->onSave();
     ui->pdsbGapASME->onSave();
     ui->pdsbLineSpacingFactorISO->onSave();
+    ui->plsbOrdSnapStep->onSave();
+    ui->plsbOrdTextClearance->onSave();
+    ui->cbOrdLayoutMode->onSave();
+    ui->cbOrdFixedDirectionX->onSave();
+    ui->cbOrdFixedDirectionY->onSave();
+    ui->plsbOrdJogStubLength->onSave();
+    ui->cbOrdJogStubUsePercent->onSave();
+    ui->pdsbOrdJogStubPercent->onSave();
+    ui->cbOrdLockFirstOffset->onSave();
+    ui->cbOrdLockSameXY->onSave();
 
     enum
     {
@@ -154,6 +180,17 @@ void DlgPrefsTechDrawDimensionsImp::loadSettings()
     ui->pdsbGapISO->onRestore();
     ui->pdsbGapASME->onRestore();
     ui->pdsbLineSpacingFactorISO->onRestore();
+    ui->plsbOrdSnapStep->onRestore();
+    ui->plsbOrdTextClearance->onRestore();
+    ui->cbOrdLayoutMode->onRestore();
+    ui->cbOrdFixedDirectionX->onRestore();
+    ui->cbOrdFixedDirectionY->onRestore();
+    ui->plsbOrdJogStubLength->onRestore();
+    ui->cbOrdJogStubUsePercent->onRestore();
+    ui->pdsbOrdJogStubPercent->onRestore();
+    ui->pdsbOrdJogStubPercent->setEnabled(ui->cbOrdJogStubUsePercent->isChecked());
+    ui->cbOrdLockFirstOffset->onRestore();
+    ui->cbOrdLockSameXY->onRestore();
 
 
     // Dimensioning constraints mode
@@ -219,6 +256,20 @@ void DlgPrefsTechDrawDimensionsImp::resetSettingsToDefaults()
     // reset "radius/diameter mode for dimensioning" parameter
     hGrp->RemoveBool("DimensioningDiameter");
     hGrp->RemoveBool("DimensioningRadius");
+    hGrp = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Mod/TechDraw/Ordinate");
+    hGrp->RemoveFloat("SnapStep");
+    hGrp->RemoveInt("LayoutMode");
+    hGrp->RemoveInt("FixedDirectionX");
+    hGrp->RemoveInt("FixedDirectionY");
+    hGrp->RemoveFloat("JogStubLength");
+    hGrp->RemoveBool("JogStubUsePercent");
+    hGrp->RemoveFloat("JogStubPercent");
+    hGrp->RemoveFloat("LeaderStartGap");
+    hGrp->RemoveFloat("TextOffset");
+    hGrp->RemoveFloat("TextClearance");
+    hGrp->RemoveBool("LockFirstOffset");
+    hGrp->RemoveBool("LockSameXY");
 
     // finally reset all the parameters associated to Gui::Pref* widgets
     PreferencePage::resetSettingsToDefaults();

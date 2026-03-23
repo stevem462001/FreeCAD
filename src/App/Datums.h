@@ -180,7 +180,16 @@ public:
     /// Returns all controlled objects (both planes and axis) to iterate on them
     std::vector<App::DatumElement*> baseObjects() const
     {
-        return {getX(), getY(), getZ(), getXY(), getXZ(), getYZ(), getOrigin()};
+        std::vector<App::DatumElement*> objs = {getX(), getY(), getZ(), getXY(), getXZ(), getYZ()};
+        try {
+            if (auto* origin = getOrigin()) {
+                objs.push_back(origin);
+            }
+        }
+        catch (...) {
+            // Legacy-compatible origins may not include a point element.
+        }
+        return objs;
     }
 
     /// Returns an axis by it's name

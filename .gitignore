@@ -62,6 +62,8 @@ Testing
 compile_commands.json
 *.sublime-project
 *.sublime-workspace
+/tools/ordinate-debug/logs/
+/tools/ordinate-debug/__pycache__/
 
 # crowdin file
 files_to_translate.txt

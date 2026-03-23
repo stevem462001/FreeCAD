@@ -186,12 +186,14 @@ SET(TDTest_SRCS
     TDTest/DrawViewSectionTest.py
     TDTest/DrawViewBalloonTest.py
     TDTest/DrawViewDetailTest.py
+    TDTest/DrawViewOrdinateLayoutTest.py
     TDTest/TechDrawTestUtilities.py
 )
 
 SET(TDTestFile_SRCS
     TDTest/TestHatch.svg
     TDTest/TestImage.png
+    TDTest/StepperBracket.FCStd
     TDTest/TestSymbol.svg
     TDTest/TestNonAsciiSymbol.svg
     TDTest/TestTemplate.svg
@@ -208,7 +210,15 @@ ADD_CUSTOM_TARGET(TDTestTarget ALL
 
 fc_copy_sources(TDTestTarget "${CMAKE_BINARY_DIR}/Mod/TechDraw" ${TDAllTest})
 
+if(TARGET TechDraw_Data)
+    add_dependencies(TDTestTarget TechDraw_Data)
+endif(TARGET TechDraw_Data)
+
+# Keep build-tree TD tests in sync during common incremental GUI builds.
+if(BUILD_GUI AND TARGET TechDrawGui)
+    add_dependencies(TechDrawGui TDTestTarget)
+endif(BUILD_GUI AND TARGET TechDrawGui)
+
 # install Python packages (for make install)
 INSTALL(FILES ${TDTest_SRCS} DESTINATION Mod/TechDraw/TDTest)
 INSTALL(FILES ${TDTestFile_SRCS} DESTINATION Mod/TechDraw/TDTest)
-

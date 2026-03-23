@@ -76,6 +76,8 @@ SET(Draw_SRCS
     DrawViewDimension.h
     DrawViewDimExtent.cpp
     DrawViewDimExtent.h
+    DrawViewOrdinateDimension.cpp
+    DrawViewOrdinateDimension.h
     LandmarkDimension.cpp
     LandmarkDimension.h
     DimensionGeometry.cpp

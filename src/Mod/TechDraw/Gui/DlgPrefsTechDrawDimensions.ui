@@ -531,7 +531,7 @@ Multiplier of 'Font size'</string>
     </widget>
    </item>
    <item>
-    <widget class="QGroupBox" name="groupBox_6">
+   <widget class="QGroupBox" name="groupBox_6">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Expanding" vsizetype="Minimum">
        <horstretch>0</horstretch>
@@ -574,6 +574,262 @@ This affects only the toolbar; all tools remain available via the menu and short
 'Auto': The tool will apply radius to arcs and diameter to circles.
 'Diameter': The tool will apply diameter to all.
 'Radius': The tool will apply radius to all.</string>
+        </property>
+       </widget>
+      </item>
+    </layout>
+   </widget>
+  </item>
+   <item>
+    <widget class="QGroupBox" name="groupBoxOrdinate">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Expanding" vsizetype="Minimum">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="title">
+      <string>Ordinate Dimensions</string>
+     </property>
+     <layout class="QGridLayout" name="gridLayout_ordinate">
+      <item row="0" column="0">
+       <widget class="QLabel" name="labelOrdSnapStep">
+        <property name="text">
+         <string>Offset snap increment</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="Gui::PrefUnitSpinBox" name="plsbOrdSnapStep" native="true">
+        <property name="toolTip">
+         <string>Drag snap increment for ordinate baseline offset.</string>
+        </property>
+        <property name="value" stdset="0">
+         <double>2.000000000000000</double>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>SnapStep</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="labelOrdTextClearance">
+        <property name="text">
+         <string>Dimension text padding</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="Gui::PrefUnitSpinBox" name="plsbOrdTextClearance" native="true">
+        <property name="toolTip">
+         <string>Minimum spacing/padding used between ordinate text anchors and for full-span distribution margins.</string>
+        </property>
+        <property name="value" stdset="0">
+         <double>5.000000000000000</double>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>TextClearance</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="labelOrdLayoutMode">
+        <property name="text">
+         <string>Auto layout mode</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="Gui::PrefComboBox" name="cbOrdLayoutMode">
+       <property name="toolTip">
+         <string>Controls ordinate text offset strategy during auto layout.
+Datum-biased: offsets from the datum side while preserving spacing and bounds.
+Full-span distribution: spreads text across full view span with Dimension text padding as margins.</string>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>LayoutMode</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+        <item>
+         <property name="text">
+          <string>Datum-biased</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Full-span distribution</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="labelOrdFixedDirectionX">
+        <property name="text">
+         <string>Fixed X stack direction</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="Gui::PrefComboBox" name="cbOrdFixedDirectionX">
+        <property name="toolTip">
+         <string>Preferred X-direction ordering for X-ordinate text placement.
+Right (+X): lower to higher X.
+Left (-X): higher to lower X.</string>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>FixedDirectionX</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+        <item>
+         <property name="text">
+          <string>Right (+X)</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Left (-X)</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+      <item row="4" column="0">
+       <widget class="QLabel" name="labelOrdFixedDirectionY">
+        <property name="text">
+         <string>Fixed Y stack direction</string>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="1">
+       <widget class="Gui::PrefComboBox" name="cbOrdFixedDirectionY">
+        <property name="toolTip">
+         <string>Preferred Y-direction ordering for Y-ordinate text placement.
+Up (+Y): lower to higher Y.
+Down (-Y): higher to lower Y.</string>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>FixedDirectionY</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+        <item>
+         <property name="text">
+          <string>Up (+Y)</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Down (-Y)</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+      <item row="5" column="0">
+       <widget class="QLabel" name="labelOrdJogStub">
+        <property name="text">
+         <string>Jog stub length</string>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="1">
+       <widget class="Gui::PrefUnitSpinBox" name="plsbOrdJogStubLength" native="true">
+        <property name="toolTip">
+         <string>Length of short leader stubs at both start and end when auto-layout applies a jog.</string>
+        </property>
+        <property name="value" stdset="0">
+         <double>2.000000000000000</double>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>JogStubLength</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="6" column="0">
+       <widget class="Gui::PrefCheckBox" name="cbOrdJogStubUsePercent">
+        <property name="toolTip">
+         <string>If enabled, jog stub length is computed as a percent of total leader span.</string>
+        </property>
+        <property name="text">
+         <string>Use jog stub as percent</string>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>JogStubUsePercent</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="6" column="1">
+       <widget class="Gui::PrefDoubleSpinBox" name="pdsbOrdJogStubPercent">
+        <property name="toolTip">
+         <string>Percent of total leader span used for each jog stub.</string>
+        </property>
+        <property name="decimals">
+         <number>1</number>
+        </property>
+        <property name="maximum">
+         <double>45.000000000000000</double>
+        </property>
+        <property name="singleStep">
+         <double>1.000000000000000</double>
+        </property>
+        <property name="value">
+         <double>15.000000000000000</double>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>JogStubPercent</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="7" column="0" colspan="2">
+       <widget class="Gui::PrefCheckBox" name="cbOrdLockFirstOffset">
+        <property name="toolTip">
+         <string>Keep baseline offset fixed after the first ordinate placement. Hold Shift while dragging to temporarily override.</string>
+        </property>
+        <property name="text">
+         <string>Lock baseline offset after first ordinate</string>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>LockFirstOffset</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="8" column="0" colspan="2">
+       <widget class="Gui::PrefCheckBox" name="cbOrdLockSameXY">
+        <property name="toolTip">
+         <string>If enabled, locked baseline distance is shared by both X and Y ordinate directions.</string>
+        </property>
+        <property name="text">
+         <string>Use same locked offset for X and Y</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>LockSameXY</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/TechDraw/Ordinate</cstring>
         </property>
        </widget>
       </item>

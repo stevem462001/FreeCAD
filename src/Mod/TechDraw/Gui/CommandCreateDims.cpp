@@ -22,16 +22,24 @@
  ***************************************************************************/
 
 #include <cmath>
+#include <algorithm>
+#include <array>
 #include <limits>
+#include <numeric>
+#include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <QApplication>
+#include <QFont>
+#include <QFontMetricsF>
 #include <QMessageBox>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPoint>
 #include <QPixmap>
+#include <QTimer>
 
 #include <App/AutoTransaction.h>
 #include <App/Document.h>
@@ -53,16 +61,19 @@
 #include <Mod/TechDraw/App/DrawPage.h>
 #include <Mod/TechDraw/App/DrawUtil.h>
 #include <Mod/TechDraw/App/DrawViewDimension.h>
+#include <Mod/TechDraw/App/DrawViewOrdinateDimension.h>
 #include <Mod/TechDraw/App/DrawViewBalloon.h>
 #include <Mod/TechDraw/App/DrawViewPart.h>
 #include <Mod/TechDraw/App/Geometry.h>
 #include <Mod/TechDraw/App/LandmarkDimension.h>
+#include <Mod/TechDraw/App/LineGroup.h>
 #include <Mod/TechDraw/App/Preferences.h>
 
 #include "CommandExtensionDims.h"
 #include "DimensionValidators.h"
 #include "DrawGuiUtil.h"
 #include "QGIDatumLabel.h"
+#include "QGIView.h"
 #include "QGIViewDimension.h"
 #include "QGVPage.h"
 #include "MDIViewPage.h"
@@ -72,6 +83,7 @@
 #include "TechDrawHandler.h"
 #include "ViewProviderDimension.h"
 #include "ViewProviderDrawingView.h"
+#include "Rez.h"
 
 
 using namespace TechDrawGui;
@@ -79,6 +91,205 @@ using namespace TechDraw;
 using namespace std;
 using DimensionType = TechDraw::DrawViewDimension::DimensionType;
 using DimensionGeometry = TechDraw::DimensionGeometry;
+
+// Set to 1 for verbose ordinate auto-layout debugging in the FreeCAD console.
+#ifndef TD_ORDINATE_AUTOLAYOUT_DEBUG
+#define TD_ORDINATE_AUTOLAYOUT_DEBUG 0
+#endif
+
+static ParameterGrp::handle ordinatePrefGroup()
+{
+    return App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Mod/TechDraw/Ordinate");
+}
+
+static ParameterGrp::handle ordinatePrefGroupCompat()
+{
+    return App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences//Mod/TechDraw/Ordinate");
+}
+
+static bool ordinatePrefHasFloat(ParameterGrp::handle grp, const char* key)
+{
+    if (!grp) {
+        return false;
+    }
+    const auto map = grp->GetFloatMap();
+    return std::any_of(map.begin(),
+                       map.end(),
+                       [key](const auto& item) { return item.first == key; });
+}
+
+static bool ordinatePrefHasBool(ParameterGrp::handle grp, const char* key)
+{
+    if (!grp) {
+        return false;
+    }
+    const auto map = grp->GetBoolMap();
+    return std::any_of(map.begin(),
+                       map.end(),
+                       [key](const auto& item) { return item.first == key; });
+}
+
+static bool ordinatePrefHasInt(ParameterGrp::handle grp, const char* key)
+{
+    if (!grp) {
+        return false;
+    }
+    const auto map = grp->GetIntMap();
+    return std::any_of(map.begin(),
+                       map.end(),
+                       [key](const auto& item) { return item.first == key; });
+}
+
+static double ordinatePrefFloatCompat(const char* key, double fallback)
+{
+    auto primary = ordinatePrefGroup();
+    auto compat = ordinatePrefGroupCompat();
+    if (ordinatePrefHasFloat(primary, key)) {
+        return primary->GetFloat(key, fallback);
+    }
+    if (ordinatePrefHasFloat(compat, key)) {
+        return compat->GetFloat(key, fallback);
+    }
+    return fallback;
+}
+
+static bool ordinatePrefBoolCompat(const char* key, bool fallback)
+{
+    auto primary = ordinatePrefGroup();
+    auto compat = ordinatePrefGroupCompat();
+    if (ordinatePrefHasBool(primary, key)) {
+        return primary->GetBool(key, fallback);
+    }
+    if (ordinatePrefHasBool(compat, key)) {
+        return compat->GetBool(key, fallback);
+    }
+    return fallback;
+}
+
+static int ordinatePrefIntCompat(const char* key, int fallback)
+{
+    auto primary = ordinatePrefGroup();
+    auto compat = ordinatePrefGroupCompat();
+    if (ordinatePrefHasInt(primary, key)) {
+        return primary->GetInt(key, fallback);
+    }
+    if (ordinatePrefHasInt(compat, key)) {
+        return compat->GetInt(key, fallback);
+    }
+    return fallback;
+}
+
+enum class OrdinateLayoutMode
+{
+    DatumBiased = 0,
+    FullSpanDistribution = 1
+};
+
+static double ordinatePrefSnapStep()
+{
+    return ordinatePrefFloatCompat("SnapStep", 2.0);
+}
+
+static bool ordinatePrefLockFirstOffset()
+{
+    return ordinatePrefBoolCompat("LockFirstOffset", false);
+}
+
+static bool ordinatePrefLockSameXY()
+{
+    return ordinatePrefBoolCompat("LockSameXY", true);
+}
+
+static double ordinatePrefTextClearance()
+{
+    return ordinatePrefFloatCompat("TextClearance", 5.0);
+}
+
+static OrdinateLayoutMode ordinatePrefLayoutMode()
+{
+    const int raw = ordinatePrefIntCompat("LayoutMode", 0);
+    // MVP mode reduction:
+    // 0 => Datum-biased
+    // 1 => Full-span distribution
+    // Backward-compat: treat legacy value 3 as Full-span distribution.
+    if (raw == 1 || raw == 3) {
+        return OrdinateLayoutMode::FullSpanDistribution;
+    }
+    return OrdinateLayoutMode::DatumBiased;
+}
+
+static int ordinatePrefFixedDirectionX()
+{
+    // 0 => +X (right), 1 => -X (left)
+    return ordinatePrefIntCompat("FixedDirectionX", 0) == 0 ? 1 : -1;
+}
+
+static int ordinatePrefFixedDirectionY()
+{
+    // 0 => +Y (up), 1 => -Y (down)
+    return ordinatePrefIntCompat("FixedDirectionY", 0) == 0 ? 1 : -1;
+}
+
+#if TD_ORDINATE_AUTOLAYOUT_DEBUG
+static const char* ordinateLayoutModeName(OrdinateLayoutMode mode)
+{
+    switch (mode) {
+        case OrdinateLayoutMode::DatumBiased:
+            return "Datum-biased";
+        case OrdinateLayoutMode::FullSpanDistribution:
+            return "Full-span distribution";
+    }
+    return "Unknown";
+}
+
+static void ordinateAutoLayoutDebugDump(OrdinateLayoutMode mode,
+                                        std::size_t dimCount = 0,
+                                        std::size_t groupCount = 0)
+{
+    std::ostringstream msg;
+    msg.setf(std::ios::fixed);
+    msg.precision(3);
+    msg << "[OrdinateAutoLayout] "
+        << "mode=" << ordinateLayoutModeName(mode) << " (" << static_cast<int>(mode) << ")"
+        << ", snapStep=" << ordinatePrefSnapStep()
+        << ", textPadding=" << ordinatePrefTextClearance()
+        << ", fixedX=" << ((ordinatePrefFixedDirectionX() > 0) ? "Right(+X)" : "Left(-X)")
+        << ", fixedY=" << ((ordinatePrefFixedDirectionY() > 0) ? "Up(+Y)" : "Down(-Y)")
+        << ", lockFirstOffset=" << (ordinatePrefLockFirstOffset() ? "true" : "false")
+        << ", lockSameXY=" << (ordinatePrefLockSameXY() ? "true" : "false")
+        << ", dims=" << dimCount
+        << ", groups=" << groupCount
+        << "\n";
+    Base::Console().Message("%s", msg.str().c_str());
+}
+#endif
+
+namespace {
+struct OrdinateLockState
+{
+    bool hasX = false;
+    bool hasY = false;
+    double x = 0.0;
+    double y = 0.0;
+};
+
+std::unordered_map<std::string, OrdinateLockState> g_ordinateLockByDatum;
+
+double ordinateHalfTextAlong(const std::string& text,
+                             const std::string& fontFamily,
+                             double fontSizeMM)
+{
+    const double clampedSize = std::max(1.0, fontSizeMM);
+    QFont font;
+    font.setFamily(QString::fromStdString(fontFamily));
+    font.setPixelSize(QGIView::exactFontSize(fontFamily, clampedSize));
+    QFontMetricsF fm(font);
+    const double widthGui = fm.horizontalAdvance(QString::fromStdString(text));
+    return std::max(0.0, Rez::appX(widthGui) * 0.5);
+}
+}
 
 //===========================================================================
 // utility routines
@@ -105,6 +316,9 @@ void execRadius(Gui::Command* cmd);
 void execDiameter(Gui::Command* cmd);
 void execArea(Gui::Command* cmd);
 void execDim(Gui::Command* cmd, std::string type, StringVector acceptableGeometry, std::vector<int> minimumCounts, std::vector<DimensionGeometry> acceptableDimensionGeometrys);
+void execOrdinate(Gui::Command* cmd, const std::string& dimType);
+void execOrdinateAuto(Gui::Command* cmd);
+void execOrdinateAutoLayout(Gui::Command* cmd);
 
 void execExtent(Gui::Command* cmd, const std::string& dimType);
 
@@ -112,6 +326,12 @@ DrawViewDimension* dimensionMaker(TechDraw::DrawViewPart* dvp, std::string dimTy
                                   ReferenceVector references2d, ReferenceVector references3d);
 DrawViewDimension* dimMaker(TechDraw::DrawViewPart* dvp, std::string dimType,
                                   ReferenceVector references2d, ReferenceVector references3d);
+DrawViewOrdinateDimension* ordinateDimMaker(TechDraw::DrawViewPart* dvp,
+                                            const std::string& dimType,
+                                            const ReferenceEntry& originRef,
+                                            const ReferenceEntry& targetRef,
+                                            int stackIndex,
+                                            int baselineSign);
 
 void positionDimText(DrawViewDimension* dim, int indexOffset = 0);
 
@@ -133,6 +353,268 @@ void activateHandler(TechDrawHandler* newHandler)
         return;
     }
     viewPage->activateHandler(ptr.release());
+}
+
+QGVPage* getActiveQGVPage()
+{
+    auto* mdi = qobject_cast<MDIViewPage*>(Gui::getMainWindow()->activeWindow());
+    if (!mdi) {
+        return nullptr;
+    }
+
+    ViewProviderPage* vp = mdi->getViewProviderPage();
+    if (!vp) {
+        return nullptr;
+    }
+
+    return vp->getQGVPage();
+}
+
+enum class AutoLayoutContinueMode
+{
+    Abort,
+    Immediate,
+    DeferredAfterCancel
+};
+
+AutoLayoutContinueMode confirmCancelActiveHandlerForAutoLayout()
+{
+    QGVPage* viewPage = getActiveQGVPage();
+    if (!viewPage || !viewPage->isHandlerActive()) {
+        return AutoLayoutContinueMode::Immediate;
+    }
+
+    const auto reply = QMessageBox::question(
+        Gui::getMainWindow(),
+        QObject::tr("Active tool in progress"),
+        QObject::tr("An interactive TechDraw tool is active.\n"
+                    "Cancel it and continue with Ordinate Auto Layout?"),
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::No);
+
+    if (reply != QMessageBox::Yes) {
+        return AutoLayoutContinueMode::Abort;
+    }
+
+    viewPage->deactivateHandler();
+    return AutoLayoutContinueMode::DeferredAfterCancel;
+}
+
+QGIDatumLabel* getDimLabel(DrawViewDimension* d)
+{
+    auto* vp = freecad_cast<ViewProviderDimension*>(Gui::Application::Instance->getViewProvider(d));
+    if (!vp) {
+        return nullptr;
+    }
+    auto* qgivDimension(dynamic_cast<QGIViewDimension*>(vp->getQView()));
+    if (!qgivDimension) {
+        return nullptr;
+    }
+    return qgivDimension->getDatumLabel();
+}
+
+double ordinateHalfTextTowardLeaderRendered(DrawViewDimension* dim,
+                                            bool useYAxis,
+                                            int signAlong,
+                                            const std::string& fallbackText,
+                                            const std::string& fontFamily,
+                                            double fontSizeMM)
+{
+    const double fallbackHalf = ordinateHalfTextAlong(fallbackText, fontFamily, fontSizeMM);
+    if (!dim || signAlong == 0) {
+        return fallbackHalf;
+    }
+
+    auto* label = getDimLabel(dim);
+    if (!label) {
+        return fallbackHalf;
+    }
+
+    const QRectF rect = label->tightBoundingRect();
+    if (rect.width() <= 0.0 || rect.height() <= 0.0) {
+        return fallbackHalf;
+    }
+
+    const QPointF centerScene = label->mapToScene(rect.center());
+    const double centerX = Rez::appX(centerScene.x());
+    const double centerY = -Rez::appX(centerScene.y());
+
+    // Direction from text center toward leader endpoint.
+    const double towardX = useYAxis ? static_cast<double>(-signAlong) : 0.0;
+    const double towardY = useYAxis ? 0.0 : static_cast<double>(-signAlong);
+
+    const std::array<QPointF, 4> corners = {label->mapToScene(rect.topLeft()),
+                                            label->mapToScene(rect.topRight()),
+                                            label->mapToScene(rect.bottomLeft()),
+                                            label->mapToScene(rect.bottomRight())};
+    double maxProj = 0.0;
+    for (const auto& cornerScene : corners) {
+        const double px = Rez::appX(cornerScene.x());
+        const double py = -Rez::appX(cornerScene.y());
+        const double vx = px - centerX;
+        const double vy = py - centerY;
+        maxProj = std::max(maxProj, vx * towardX + vy * towardY);
+    }
+
+    return std::max(0.0, maxProj);
+}
+
+double ordinateHalfTextAcrossLeaderRendered(DrawViewDimension* dim,
+                                            bool useYAxis,
+                                            const std::string& fallbackText,
+                                            const std::string& fontFamily,
+                                            double fontSizeMM)
+{
+    (void)fallbackText;
+    const double clampedSize = std::max(1.0, fontSizeMM);
+    QFont font;
+    font.setFamily(QString::fromStdString(fontFamily));
+    font.setPixelSize(QGIView::exactFontSize(fontFamily, clampedSize));
+    QFontMetricsF fm(font);
+    const double fallbackHalf = std::max(0.5, Rez::appX(fm.height()) * 0.5);
+    if (!dim) {
+        return fallbackHalf;
+    }
+
+    auto* label = getDimLabel(dim);
+    if (!label) {
+        return fallbackHalf;
+    }
+
+    const QRectF rect = label->tightBoundingRect();
+    if (rect.width() <= 0.0 || rect.height() <= 0.0) {
+        return fallbackHalf;
+    }
+
+    const QPointF centerScene = label->mapToScene(rect.center());
+    const double centerX = Rez::appX(centerScene.x());
+    const double centerY = -Rez::appX(centerScene.y());
+
+    // Across-leader direction (crowding axis): Y for horizontal leaders, X for vertical leaders.
+    const double acrossX = useYAxis ? 0.0 : 1.0;
+    const double acrossY = useYAxis ? 1.0 : 0.0;
+
+    const std::array<QPointF, 4> corners = {label->mapToScene(rect.topLeft()),
+                                            label->mapToScene(rect.topRight()),
+                                            label->mapToScene(rect.bottomLeft()),
+                                            label->mapToScene(rect.bottomRight())};
+    double maxProj = 0.0;
+    for (const auto& cornerScene : corners) {
+        const double px = Rez::appX(cornerScene.x());
+        const double py = -Rez::appX(cornerScene.y());
+        const double vx = px - centerX;
+        const double vy = py - centerY;
+        maxProj = std::max(maxProj, std::abs(vx * acrossX + vy * acrossY));
+    }
+
+    return std::max(fallbackHalf, maxProj);
+}
+
+Base::Vector3d resolveProjectedRefPoint(TechDraw::DrawViewPart* view, const ReferenceEntry& ref)
+{
+    if (!view || !ref.hasGeometry()) {
+        return Base::Vector3d(0.0, 0.0, 0.0);
+    }
+    if (ref.getSubName().empty()) {
+        return Base::Vector3d(0.0, 0.0, 0.0);
+    }
+
+    const std::string geomType = DrawUtil::getGeomTypeFromName(ref.getSubName());
+    const int idx = DrawUtil::getIndexFromName(ref.getSubName());
+
+    if (geomType == "Vertex") {
+        auto vertex = view->getProjVertexByIndex(idx);
+        if (vertex) {
+            return vertex->point();
+        }
+    }
+
+    return Base::Vector3d(0.0, 0.0, 0.0);
+}
+
+bool tryResolveProjectedRefPoint(TechDraw::DrawViewPart* view,
+                                 const ReferenceEntry& ref,
+                                 Base::Vector3d& outPoint)
+{
+    if (!view || !ref.hasGeometry()) {
+        return false;
+    }
+    if (ref.getSubName().empty()) {
+        return false;
+    }
+
+    const std::string geomType = DrawUtil::getGeomTypeFromName(ref.getSubName());
+    if (geomType != "Vertex") {
+        return false;
+    }
+
+    const int idx = DrawUtil::getIndexFromName(ref.getSubName());
+    auto vertex = view->getProjVertexByIndex(idx);
+    if (!vertex) {
+        return false;
+    }
+
+    outPoint = vertex->point();
+    return true;
+}
+
+double ordinateBaselineFromOriginOffset(int axis, const Base::Vector3d& origin, double offset)
+{
+    // Keep one source of truth for custom ordinate baseline math:
+    // axis 1 (Y ordinate) -> baseline X = origin.x + offset
+    // axis 0 (X ordinate) -> baseline Y = origin.y - offset
+    return (axis == 1) ? (origin.x + offset) : (origin.y - offset);
+}
+
+double ordinateOffsetFromOriginToBaseline(int axis, const Base::Vector3d& origin, double baseline)
+{
+    // Inverse of ordinateBaselineFromOriginOffset().
+    return (axis == 1) ? (baseline - origin.x) : (origin.y - baseline);
+}
+
+double ordinateBatchInitialPerimeterDistance()
+{
+    // Seed batch-created ordinate sets outside the view before auto-layout normalizes them.
+    const double fontSize = std::max(1.0, Preferences::dimFontSizeMM());
+    return std::max(12.0, fontSize * 2.0);
+}
+
+int ordinateBatchBaselineSideSign(int axis)
+{
+    // Batch commands place the initial baseline on the user's preferred outward side.
+    return (axis == 1) ? ordinatePrefFixedDirectionX() : ordinatePrefFixedDirectionY();
+}
+
+void initializeBatchOrdinatePlacement(TechDraw::DrawViewPart* view,
+                                      DrawViewOrdinateDimension* dim,
+                                      const ReferenceEntry& originRef,
+                                      int axis,
+                                      int sideSign,
+                                      int stackIndex)
+{
+    if (!view || !dim) {
+        return;
+    }
+
+    Base::BoundBox3d bounds = view->getBoundingBox();
+    if (!bounds.IsValid()) {
+        return;
+    }
+
+    Base::Vector3d originPoint;
+    if (!tryResolveProjectedRefPoint(view, originRef, originPoint)) {
+        return;
+    }
+
+    const double distance = ordinateBatchInitialPerimeterDistance();
+    const double edge = (axis == 1)
+        ? ((sideSign > 0) ? bounds.MaxX : bounds.MinX)
+        : ((sideSign > 0) ? bounds.MaxY : bounds.MinY);
+    const double baseline = edge + static_cast<double>(sideSign) * distance;
+
+    dim->BaselineOffset.setValue(ordinateOffsetFromOriginToBaseline(axis, originPoint, baseline));
+    dim->StackIndex.setValue(stackIndex);
+    dim->recomputeFeature();
 }
 
 //===========================================================================
@@ -335,18 +817,6 @@ public:
         }
     }
 
-    QGIDatumLabel* getDimLabel(DrawViewDimension* d)
-    {
-        auto* vp = freecad_cast<ViewProviderDimension*>(Gui::Application::Instance->getViewProvider(d));
-        if (!vp) {
-            return nullptr;
-        }
-        auto* qgivDimension(dynamic_cast<QGIViewDimension*>(vp->getQView()));
-        if (!qgivDimension) {
-            return nullptr;
-        }
-        return qgivDimension->getDatumLabel();
-    }
     void moveDimension(QPoint pos, DrawViewDimension* dim, bool textToMiddle = false, Base::Vector3d dir = Base::Vector3d(),
         Base::Vector3d delta = Base::Vector3d(), DimensionType type = DimensionType::Distance, int i = 0)
     {
@@ -1354,6 +1824,722 @@ protected:
     }
 };
 
+
+class TDHandlerOrdinate : public TechDrawHandler,
+                          public Gui::SelectionObserver
+{
+public:
+    TDHandlerOrdinate()
+        : SelectionObserver(true)
+        , state(State::PickOrigin)
+        , mousePos(QPoint(0, 0))
+        , partFeat(nullptr)
+        , previewDim(nullptr)
+        , placingOriginZero(false)
+        , hasSessionLockX(false)
+        , hasSessionLockY(false)
+        , sessionLockX(0.0)
+        , sessionLockY(0.0)
+        , lastPreviewAxisY(false)
+        , lastPreviewPerimeterDistance(0.0)
+    {
+    }
+
+    enum class State {
+        PickOrigin,
+        PickTarget,
+        PlaceDimension
+    };
+
+    void activated() override
+    {
+        auto* mdi = qobject_cast<MDIViewPage*>(Gui::getMainWindow()->activeWindow());
+        if (mdi) {
+            mdi->setDimensionsSelectability(false);
+        }
+        Gui::Selection().setSelectionStyle(Gui::SelectionSingleton::SelectionStyle::GreedySelection);
+        Gui::Selection().clearSelection();
+    }
+
+    void deactivated() override
+    {
+        auto* mdi = qobject_cast<MDIViewPage*>(Gui::getMainWindow()->activeWindow());
+        if (mdi) {
+            mdi->setDimensionsSelectability(true);
+        }
+        Gui::Selection().setSelectionStyle(Gui::SelectionSingleton::SelectionStyle::NormalSelection);
+        Gui::Command::abortCommand();
+    }
+
+    void keyPressEvent(QKeyEvent* event) override
+    {
+        if (event->key() == Qt::Key_Z && (QApplication::keyboardModifiers() & Qt::ControlModifier)) {
+            quit();
+            event->accept();
+        }
+    }
+
+    void keyReleaseEvent(QKeyEvent* event) override
+    {
+        if (event->key() == Qt::Key_Z && (QApplication::keyboardModifiers() & Qt::ControlModifier)) {
+            quit();
+            event->accept();
+            return;
+        }
+        TechDrawHandler::keyReleaseEvent(event);
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override
+    {
+        mousePos = event->pos();
+        if (state == State::PlaceDimension && previewDim) {
+            updatePreviewFromMouse();
+        }
+    }
+
+    void mouseReleaseEvent(QMouseEvent* event) override
+    {
+        mousePos = event->pos();
+
+        if (event->button() == Qt::RightButton) {
+            if (state == State::PlaceDimension && previewDim) {
+                Gui::Command::abortCommand();
+                previewDim = nullptr;
+                targetRef = ReferenceEntry();
+                state = State::PickTarget;
+                Gui::Selection().clearSelection();
+                event->accept();
+                return;
+            }
+            TechDrawHandler::mouseReleaseEvent(event);
+            return;
+        }
+
+        if (event->button() != Qt::LeftButton) {
+            return;
+        }
+
+        if (state == State::PlaceDimension && previewDim) {
+            placeCurrentDimension();
+            event->accept();
+            return;
+        }
+
+        if (addedRef.hasGeometry()) {
+            handleSelection(addedRef);
+            addedRef = ReferenceEntry();
+            event->accept();
+        }
+    }
+
+    void onSelectionChanged(const Gui::SelectionChanges& msg) override
+    {
+        if (msg.Type == Gui::SelectionChanges::ClrSelection) {
+            return;
+        }
+
+        App::Document* pageDoc = nullptr;
+        if (auto page = getPage()) {
+            pageDoc = page->getDocument();
+        }
+        if (msg.Object.getObjectName().empty() || (msg.Object.getDocument() != pageDoc)) {
+            if (msg.Type == Gui::SelectionChanges::AddSelection) {
+                Gui::Selection().rmvSelection(msg.pDocName, msg.pObjectName, msg.pSubName);
+            }
+            return;
+        }
+
+        auto* obj = msg.Object.getObject();
+        auto* dvp = obj ? dynamic_cast<TechDraw::DrawViewPart*>(obj) : nullptr;
+        if (!dvp) {
+            if (msg.Type == Gui::SelectionChanges::AddSelection) {
+                Gui::Selection().rmvSelection(msg.pDocName, msg.pObjectName, msg.pSubName);
+            }
+            return;
+        }
+
+        if (partFeat && partFeat != dvp) {
+            if (msg.Type == Gui::SelectionChanges::AddSelection) {
+                Gui::Selection().rmvSelection(msg.pDocName, msg.pObjectName, msg.pSubName);
+            }
+            return;
+        }
+
+        if (msg.Type == Gui::SelectionChanges::AddSelection) {
+            addedRef = ReferenceEntry(dvp, msg.pSubName);
+        }
+    }
+
+private:
+    QString getCrosshairCursorSVGName() const override
+    {
+        return QStringLiteral("TechDraw_Dimension_Pointer");
+    }
+
+    State state;
+    QPoint mousePos;
+    TechDraw::DrawViewPart* partFeat;
+    ReferenceEntry originRef;
+    ReferenceEntry targetRef;
+    ReferenceEntry addedRef;
+    DrawViewOrdinateDimension* previewDim;
+    bool placingOriginZero;
+    bool hasSessionLockX;
+    bool hasSessionLockY;
+    double sessionLockX;
+    double sessionLockY;
+    bool lastPreviewAxisY;
+    double lastPreviewPerimeterDistance;
+
+    ViewProviderDimension* currentOrdinateViewProvider() const
+    {
+        if (!previewDim) {
+            return nullptr;
+        }
+        return freecad_cast<ViewProviderDimension*>(
+            Gui::Application::Instance->getViewProvider(previewDim));
+    }
+
+    int currentStandardStyle() const
+    {
+        if (auto* vp = currentOrdinateViewProvider()) {
+            return vp->StandardAndStyle.getValue();
+        }
+        return Preferences::getPreferenceGroup("Dimensions")->GetInt(
+            "StandardAndStyle", ViewProviderDimension::STD_STYLE_ISO_ORIENTED);
+    }
+
+    double currentDimensionLineWidth() const
+    {
+        if (auto* vp = currentOrdinateViewProvider()) {
+            return std::max(0.01, vp->LineWidth.getValue());
+        }
+        return std::max(0.01, TechDraw::LineGroup::getDefaultWidth("Thin"));
+    }
+
+    bool currentStyleIsAsme() const
+    {
+        const int style = currentStandardStyle();
+        return style == ViewProviderDimension::STD_STYLE_ASME_INLINED
+            || style == ViewProviderDimension::STD_STYLE_ASME_REFERENCING;
+    }
+
+    double styleLeaderStartGap() const
+    {
+        const double lineWidth = currentDimensionLineWidth();
+        if (auto* vp = currentOrdinateViewProvider()) {
+            const double factor = currentStyleIsAsme() ? vp->GapFactorASME.getValue() : vp->GapFactorISO.getValue();
+            return std::max(0.0, lineWidth * factor);
+        }
+        const double factor = currentStyleIsAsme() ? Preferences::GapASME() : Preferences::GapISO();
+        return std::max(0.0, lineWidth * factor);
+    }
+
+    double styleTextOffsetFromLeader() const
+    {
+        const double lineWidth = currentDimensionLineWidth();
+        if (currentStyleIsAsme()) {
+            if (auto* vp = currentOrdinateViewProvider()) {
+                return std::max(0.0, lineWidth * vp->GapFactorASME.getValue());
+            }
+            return std::max(0.0, lineWidth * Preferences::GapASME());
+        }
+        if (auto* vp = currentOrdinateViewProvider()) {
+            return std::max(0.0, lineWidth * vp->LineSpacingFactorISO.getValue());
+        }
+        return std::max(0.0, lineWidth * static_cast<double>(Preferences::LineSpacingISO()));
+    }
+
+    bool isSupportedRef(const ReferenceEntry& ref) const
+    {
+        if (ref.getSubName().empty()) {
+            return false;
+        }
+        return DrawUtil::getGeomTypeFromName(ref.getSubName()) == "Vertex";
+    }
+
+    bool findExistingDatumForView(TechDraw::DrawViewPart* view, ReferenceEntry& datumOut) const
+    {
+        if (!view || !view->getDocument()) {
+            return false;
+        }
+
+        for (auto* obj : view->getDocument()->getObjects()) {
+            auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(obj);
+            if (!ord) {
+                continue;
+            }
+
+            auto* oObj = ord->OriginReference.getValue();
+            const auto& oSubs = ord->OriginReference.getSubValues();
+            auto* tObj = ord->TargetReference.getValue();
+            const auto& tSubs = ord->TargetReference.getSubValues();
+            if (!oObj || !tObj || oSubs.empty() || tSubs.empty()) {
+                continue;
+            }
+            if (oObj != view || tObj != view) {
+                continue;
+            }
+            if (oSubs.front().empty() || DrawUtil::getGeomTypeFromName(oSubs.front()) != "Vertex") {
+                continue;
+            }
+
+            datumOut = ReferenceEntry(view, oSubs.front());
+            return true;
+        }
+        return false;
+    }
+
+    bool sameRef(const ReferenceEntry& a, const ReferenceEntry& b) const
+    {
+        return a.getObject() == b.getObject() && a.getSubName() == b.getSubName();
+    }
+
+    std::string currentDatumLockKey() const
+    {
+        if (!partFeat || !partFeat->getDocument() || !originRef.hasGeometry()) {
+            return {};
+        }
+        return std::string(partFeat->getDocument()->getName()) + "/" + partFeat->getNameInDocument() + ":"
+            + originRef.getSubName();
+    }
+
+    void restoreSessionLockFromGlobal()
+    {
+        hasSessionLockX = false;
+        hasSessionLockY = false;
+        sessionLockX = 0.0;
+        sessionLockY = 0.0;
+
+        const std::string key = currentDatumLockKey();
+        if (key.empty()) {
+            return;
+        }
+        auto it = g_ordinateLockByDatum.find(key);
+        if (it == g_ordinateLockByDatum.end()) {
+            return;
+        }
+
+        hasSessionLockX = it->second.hasX;
+        hasSessionLockY = it->second.hasY;
+        sessionLockX = it->second.x;
+        sessionLockY = it->second.y;
+    }
+
+    void saveSessionLockToGlobal()
+    {
+        const std::string key = currentDatumLockKey();
+        if (key.empty()) {
+            return;
+        }
+        OrdinateLockState& state = g_ordinateLockByDatum[key];
+        state.hasX = hasSessionLockX;
+        state.hasY = hasSessionLockY;
+        state.x = sessionLockX;
+        state.y = sessionLockY;
+    }
+
+    double baselineYForOffset(const Base::Vector3d& origin, double offset) const
+    {
+        return ordinateBaselineFromOriginOffset(0, origin, offset);
+    }
+
+    double baselineXForOffset(const Base::Vector3d& origin, double offset) const
+    {
+        return ordinateBaselineFromOriginOffset(1, origin, offset);
+    }
+
+    bool getViewBounds(Base::BoundBox3d& bounds) const
+    {
+        if (!partFeat) {
+            return false;
+        }
+        bounds = partFeat->getBoundingBox();
+        return bounds.IsValid();
+    }
+
+    bool findLockedPerimeterDistance(bool useYAxis, const Base::BoundBox3d& bounds, double& distanceOut) const
+    {
+        if (!partFeat || !partFeat->getDocument() || !bounds.IsValid()) {
+            return false;
+        }
+        const auto objects = partFeat->getDocument()->getObjects();
+
+        auto computeDistanceForAxis = [&](int axisValue, double& out) -> bool {
+            bool found = false;
+            double best = std::numeric_limits<double>::infinity();
+            for (auto it = objects.rbegin(); it != objects.rend(); ++it) {
+                auto* obj = *it;
+                auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(obj);
+                if (!ord || ord == previewDim || ord->Axis.getValue() != axisValue) {
+                    continue;
+                }
+
+                auto* originObj = ord->OriginReference.getValue();
+                const auto& originSubs = ord->OriginReference.getSubValues();
+                auto* targetObj = ord->TargetReference.getValue();
+                if (originObj != partFeat || targetObj != partFeat || originSubs.empty()) {
+                    continue;
+                }
+                // Keep lock scoped to the active datum for this tool session.
+                if (originObj != originRef.getObject() || originSubs.front() != originRef.getSubName()) {
+                    continue;
+                }
+
+                ReferenceEntry originEntry(originObj, originSubs.front().c_str());
+                Base::Vector3d origin = resolveProjectedRefPoint(partFeat, originEntry);
+
+                if (axisValue == 1) {  // Y ordinate
+                    const double baselineX = origin.x + ord->BaselineOffset.getValue();
+                    const double centerX = (bounds.MinX + bounds.MaxX) * 0.5;
+                    const int sideSign = (baselineX >= centerX) ? 1 : -1;
+                    const double edgeX = (sideSign > 0) ? bounds.MaxX : bounds.MinX;
+                    const double candidate = std::abs(baselineX - edgeX);
+                    if (candidate > 1.0e-6 && candidate < best) {
+                        best = candidate;
+                        found = true;
+                    }
+                    continue;
+                }
+
+                const double baselineY = ordinateBaselineFromOriginOffset(
+                    0, origin, ord->BaselineOffset.getValue());
+                const double centerY = (bounds.MinY + bounds.MaxY) * 0.5;
+                const int sideSign = (baselineY >= centerY) ? 1 : -1;
+                const double edgeY = (sideSign > 0) ? bounds.MaxY : bounds.MinY;
+                const double candidate = std::abs(baselineY - edgeY);
+                if (candidate > 1.0e-6 && candidate < best) {
+                    best = candidate;
+                    found = true;
+                }
+            }
+            if (found) {
+                out = best;
+                return true;
+            }
+            return false;
+        };
+
+        const int preferredAxis = useYAxis ? 1 : 0;
+        if (computeDistanceForAxis(preferredAxis, distanceOut)) {
+            return true;
+        }
+        if (ordinatePrefLockSameXY()) {
+            return computeDistanceForAxis(preferredAxis == 1 ? 0 : 1, distanceOut);
+        }
+        return false;
+    }
+
+    QPointF mapMouseToViewScene() const
+    {
+        if (!partFeat) {
+            return QPointF(0.0, 0.0);
+        }
+        auto* vpp = freecad_cast<ViewProviderDrawingView*>(Gui::Application::Instance->getViewProvider(partFeat));
+        if (!vpp) {
+            return QPointF(0.0, 0.0);
+        }
+        return viewPage->mapToScene(mousePos) - vpp->getQView()->scenePos();
+    }
+
+    Base::Vector3d mapMouseToApp() const
+    {
+        const QPointF scenePos = mapMouseToViewScene();
+        return Base::Vector3d(Rez::appX(scenePos.x()), Rez::appX(scenePos.y()), 0.0);
+    }
+
+    void handleSelection(const ReferenceEntry& ref)
+    {
+        if (!ref.hasGeometry() || !isSupportedRef(ref)) {
+            Gui::Selection().clearSelection();
+            return;
+        }
+
+        auto* dvp = dynamic_cast<TechDraw::DrawViewPart*>(ref.getObject());
+        if (!dvp) {
+            Gui::Selection().clearSelection();
+            return;
+        }
+
+        if (!partFeat) {
+            partFeat = dvp;
+        }
+
+        if (partFeat != dvp) {
+            Gui::Selection().clearSelection();
+            return;
+        }
+
+        if (state == State::PickOrigin) {
+            ReferenceEntry existingDatum;
+            if (findExistingDatumForView(partFeat, existingDatum)) {
+                // Persist datum across tool restarts for this drawing view.
+                originRef = existingDatum;
+                restoreSessionLockFromGlobal();
+                state = State::PickTarget;
+
+                // Treat current click as first target for the persisted datum.
+                targetRef = ref;
+                placingOriginZero = sameRef(targetRef, originRef);
+                createPreviewDimension();
+            }
+            else {
+                originRef = ref;
+                hasSessionLockX = false;
+                hasSessionLockY = false;
+                sessionLockX = 0.0;
+                sessionLockY = 0.0;
+                targetRef = ref;
+                placingOriginZero = true;
+                createPreviewDimension();
+            }
+            Gui::Selection().clearSelection();
+            return;
+        }
+
+        if (state == State::PickTarget) {
+            if (sameRef(ref, originRef)) {
+                targetRef = ref;
+                placingOriginZero = true;
+                createPreviewDimension();
+                Gui::Selection().clearSelection();
+                return;
+            }
+            targetRef = ref;
+            placingOriginZero = false;
+            createPreviewDimension();
+            Gui::Selection().clearSelection();
+        }
+    }
+
+    double snapOffset(double value) const
+    {
+        const double baselineSnapStep = std::max(0.0, ordinatePrefSnapStep());
+        if (baselineSnapStep <= 0.0) {
+            return value;
+        }
+        return std::round(value / baselineSnapStep) * baselineSnapStep;
+    }
+
+    void createPreviewDimension()
+    {
+        if (!partFeat || !originRef.hasGeometry() || !targetRef.hasGeometry()) {
+            return;
+        }
+
+        Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Create ordinate dimension"));
+        previewDim = ordinateDimMaker(partFeat, "DistanceX", originRef, targetRef, 0, 1);
+        if (!previewDim) {
+            Gui::Command::abortCommand();
+            state = State::PickTarget;
+            return;
+        }
+        previewDim->ShowEndpointGlyph.setValue(true);
+
+        state = State::PlaceDimension;
+        updatePreviewFromMouse();
+    }
+
+    void updatePreviewFromMouse()
+    {
+        if (!previewDim || !partFeat) {
+            return;
+        }
+
+        Base::Vector3d origin = resolveProjectedRefPoint(partFeat, originRef);
+        Base::Vector3d target = resolveProjectedRefPoint(partFeat, targetRef);
+        Base::Vector3d cursor = mapMouseToApp();
+        Base::Vector3d drag = cursor - target;
+
+        const double ax = std::fabs(drag.x);
+        const double ay = std::fabs(drag.y);
+        const bool horizontalDrag = ax >= ay * 0.40;
+        const bool useYAxis = horizontalDrag;  // horizontal drag => vertical ordinate values
+
+        previewDim->Axis.setValue(useYAxis ? "Y" : "X");
+
+        double baselineX = origin.x;
+        double baselineY = origin.y;
+        double snappedOffset = 0.0;
+        Base::BoundBox3d viewBounds;
+        const bool haveBounds = getViewBounds(viewBounds);
+        const bool shiftOverride = (QApplication::keyboardModifiers() & Qt::ShiftModifier);
+        const bool lockOffset = ordinatePrefLockFirstOffset() && !shiftOverride;
+        double lockedDistance = 0.0;
+        bool haveLockedDistance = false;
+        if (lockOffset) {
+            if (ordinatePrefLockSameXY()) {
+                if (hasSessionLockX) {
+                    lockedDistance = sessionLockX;
+                    haveLockedDistance = true;
+                }
+                else if (hasSessionLockY) {
+                    lockedDistance = sessionLockY;
+                    haveLockedDistance = true;
+                }
+            }
+            else if (useYAxis && hasSessionLockY) {
+                lockedDistance = sessionLockY;
+                haveLockedDistance = true;
+            }
+            else if (!useYAxis && hasSessionLockX) {
+                lockedDistance = sessionLockX;
+                haveLockedDistance = true;
+            }
+            if (haveLockedDistance && (!std::isfinite(lockedDistance) || lockedDistance <= 1.0e-6)) {
+                haveLockedDistance = false;
+            }
+            if (haveBounds) {
+                double existingLockedDistance = 0.0;
+                if (findLockedPerimeterDistance(useYAxis, viewBounds, existingLockedDistance)) {
+                    if (haveLockedDistance) {
+                        lockedDistance = std::min(lockedDistance, existingLockedDistance);
+                    }
+                    else {
+                        lockedDistance = existingLockedDistance;
+                        haveLockedDistance = true;
+                    }
+                }
+            }
+        }
+
+        const double styleLeaderGap = styleLeaderStartGap();
+        const double styleTextOffset = styleTextOffsetFromLeader();
+        const double minPerimeterOffset = styleLeaderGap + std::max(2.0, styleTextOffset);
+        if (useYAxis) {
+            const double minX = haveBounds ? viewBounds.MinX : std::min(origin.x, target.x);
+            const double maxX = haveBounds ? viewBounds.MaxX : std::max(origin.x, target.x);
+            int sideSign = (drag.x >= 0.0) ? 1 : -1;
+            if (std::abs(drag.x) < 1.0e-6) {
+                sideSign = (cursor.x >= origin.x) ? 1 : -1;
+            }
+            const double edgeX = (sideSign > 0) ? maxX : minX;
+            const double rawDistance = std::max(0.0, std::abs(cursor.x - edgeX));
+            const double snappedDistance = haveLockedDistance
+                ? std::max(minPerimeterOffset, lockedDistance)
+                : std::max(minPerimeterOffset, snapOffset(rawDistance));
+            lastPreviewPerimeterDistance = snappedDistance;
+            baselineX = edgeX + static_cast<double>(sideSign) * snappedDistance;
+            snappedOffset = baselineX - origin.x;
+        }
+        else {
+            const double minY = haveBounds ? viewBounds.MinY : std::min(origin.y, target.y);
+            const double maxY = haveBounds ? viewBounds.MaxY : std::max(origin.y, target.y);
+            int sideSign = (drag.y >= 0.0) ? 1 : -1;
+            if (std::abs(drag.y) < 1.0e-6) {
+                sideSign = (cursor.y >= origin.y) ? 1 : -1;
+            }
+            const double edgeY = (sideSign > 0) ? maxY : minY;
+            const double rawDistance = std::max(0.0, std::abs(cursor.y - edgeY));
+            const double snappedDistance = haveLockedDistance
+                ? std::max(minPerimeterOffset, lockedDistance)
+                : std::max(minPerimeterOffset, snapOffset(rawDistance));
+            lastPreviewPerimeterDistance = snappedDistance;
+            baselineY = edgeY + static_cast<double>(sideSign) * snappedDistance;
+            // For X-ordinates, stored offset uses renderer convention:
+            // baselineY = origin.y - offset.
+            snappedOffset = ordinateOffsetFromOriginToBaseline(0, origin, baselineY);
+        }
+        lastPreviewAxisY = useYAxis;
+
+        previewDim->BaselineOffset.setValue(snappedOffset);
+        previewDim->StackIndex.setValue(0);
+
+        const std::string dimText = previewDim->getFormattedDimensionValue();
+        const std::string fontFamily = currentOrdinateViewProvider()
+            ? std::string(currentOrdinateViewProvider()->Font.getValue())
+            : Preferences::labelFont();
+        const double fontSize = currentOrdinateViewProvider()
+            ? std::max(1.0, currentOrdinateViewProvider()->Fontsize.getValue())
+            : std::max(1.0, Preferences::dimFontSizeMM());
+
+        int signAlong = 1;
+        if (!useYAxis) {
+            signAlong = (drag.y >= 0.0) ? 1 : -1;
+            if (std::abs(drag.y) < 1.0e-6 && !placingOriginZero) {
+                signAlong = 1;
+            }
+        }
+        else {
+            signAlong = (drag.x >= 0.0) ? 1 : -1;
+            if (std::abs(drag.x) < 1.0e-6 && !placingOriginZero) {
+                signAlong = 1;
+            }
+        }
+
+        auto placePreviewText = [&](double halfTextTowardLeader) {
+            const double textClearFromEnd = std::max(0.5, styleTextOffset) + halfTextTowardLeader;
+            if (!useYAxis) {
+                // Vertical leader: keep text on leader X and slide along Y with pull direction.
+                const double desiredY = baselineY + static_cast<double>(signAlong) * textClearFromEnd;
+                previewDim->X.setValue(target.x);
+                previewDim->Y.setValue(-desiredY);
+                return;
+            }
+
+            // Horizontal leader: keep text on leader Y and slide along X with pull direction.
+            const double desiredX = baselineX + static_cast<double>(signAlong) * textClearFromEnd;
+            previewDim->X.setValue(desiredX);
+            previewDim->Y.setValue(-target.y);
+        };
+
+        const double fallbackHalfTextAlong = ordinateHalfTextAlong(dimText, fontFamily, fontSize);
+        placePreviewText(fallbackHalfTextAlong);
+        previewDim->recomputeFeature();
+
+        const double renderedHalfTowardLeader = ordinateHalfTextTowardLeaderRendered(
+            previewDim, useYAxis, signAlong, dimText, fontFamily, fontSize);
+        if (std::abs(renderedHalfTowardLeader - fallbackHalfTextAlong) > 1.0e-6) {
+            placePreviewText(renderedHalfTowardLeader);
+            previewDim->recomputeFeature();
+        }
+
+    }
+
+    void placeCurrentDimension()
+    {
+        if (!previewDim) {
+            return;
+        }
+
+        if (ordinatePrefLockFirstOffset() && lastPreviewPerimeterDistance > 0.0) {
+            const bool lockSameXY = ordinatePrefLockSameXY();
+            if (lockSameXY) {
+                if (!hasSessionLockX && !hasSessionLockY) {
+                    sessionLockX = lastPreviewPerimeterDistance;
+                    sessionLockY = lastPreviewPerimeterDistance;
+                    hasSessionLockX = true;
+                    hasSessionLockY = true;
+                }
+            }
+            else if (lastPreviewAxisY) {
+                if (!hasSessionLockY) {
+                    sessionLockY = lastPreviewPerimeterDistance;
+                    hasSessionLockY = true;
+                }
+            }
+            else if (!hasSessionLockX) {
+                sessionLockX = lastPreviewPerimeterDistance;
+                hasSessionLockX = true;
+            }
+            saveSessionLockToGlobal();
+        }
+
+        previewDim->ShowEndpointGlyph.setValue(false);
+        previewDim->recomputeFeature();
+
+        Gui::Command::commitCommand();
+        if (partFeat) {
+            partFeat->touch(true);
+        }
+        previewDim = nullptr;
+        targetRef = ReferenceEntry();
+        placingOriginZero = false;
+        state = State::PickTarget;
+        Gui::Selection().clearSelection();
+    }
+};
+
 DEF_STD_CMD_A(CmdTechDrawDimension)
 
 CmdTechDrawDimension::CmdTechDrawDimension()
@@ -1413,6 +2599,8 @@ public:
         addCommand("TechDraw_LengthDimension");
         addCommand("TechDraw_HorizontalDimension");
         addCommand("TechDraw_VerticalDimension");
+        addCommand("TechDraw_OrdinateDimension");
+        addCommand("TechDraw_OrdinateAutoLayout");
         addCommand("TechDraw_RadiusDimension");
         addCommand("TechDraw_DiameterDimension");
         addCommand("TechDraw_AngleDimension");
@@ -1635,6 +2823,81 @@ void execDistanceX(Gui::Command* cmd)
 }
 
 //===========================================================================
+// TechDraw_OrdinateDimension
+//===========================================================================
+
+DEF_STD_CMD_A(CmdTechDrawOrdinateDimension)
+
+CmdTechDrawOrdinateDimension::CmdTechDrawOrdinateDimension()
+    : Command("TechDraw_OrdinateDimension")
+{
+    sAppModule = "TechDraw";
+    sGroup = QT_TR_NOOP("TechDraw");
+    sMenuText = QT_TR_NOOP("Ordinate Dimension");
+    sToolTipText = QT_TR_NOOP("Interactive ordinate dimension tool.\n"
+        "Click first vertex to set datum (X/Y zero), click target vertex, then pull to set snapped leader offset and click to place.");
+    sWhatsThis = "TechDraw_OrdinateDimension";
+    sStatusTip = sToolTipText;
+    sPixmap = "TechDraw_OrdinateDimension";
+}
+
+void CmdTechDrawOrdinateDimension::activated(int iMsg)
+{
+    Q_UNUSED(iMsg);
+    Gui::TaskView::TaskDialog* dlg = Gui::Control().activeDialog();
+    if (dlg) {
+        QMessageBox::warning(Gui::getMainWindow(),
+                             QObject::tr("Task in progress"),
+                             QObject::tr("Close the active task dialog and try again"));
+        return;
+    }
+
+    activateHandler(new TDHandlerOrdinate);
+}
+
+bool CmdTechDrawOrdinateDimension::isActive()
+{
+    return DrawGuiUtil::needPage(this);
+}
+
+//===========================================================================
+// TechDraw_HorizontalOrdinateDimension
+//===========================================================================
+
+DEF_STD_CMD_A(CmdTechDrawHorizontalOrdinateDimension)
+
+CmdTechDrawHorizontalOrdinateDimension::CmdTechDrawHorizontalOrdinateDimension()
+    : Command("TechDraw_HorizontalOrdinateDimension")
+{
+    sAppModule = "TechDraw";
+    sGroup = QT_TR_NOOP("TechDraw");
+    sMenuText = QT_TR_NOOP("Horizontal Ordinate Dimension");
+    sToolTipText = QT_TR_NOOP("Creates horizontal ordinate dimensions from selected vertices. First vertex is origin.");
+    sWhatsThis = "TechDraw_HorizontalOrdinateDimension";
+    sStatusTip = sToolTipText;
+    sPixmap = "TechDraw_HorizontalDimension";
+}
+
+void CmdTechDrawHorizontalOrdinateDimension::activated(int iMsg)
+{
+    Q_UNUSED(iMsg);
+    Gui::TaskView::TaskDialog* dlg = Gui::Control().activeDialog();
+    if (dlg) {
+        QMessageBox::warning(Gui::getMainWindow(),
+                             QObject::tr("Task in progress"),
+                             QObject::tr("Close the active task dialog and try again"));
+        return;
+    }
+
+    execOrdinate(this, "DistanceX");
+}
+
+bool CmdTechDrawHorizontalOrdinateDimension::isActive()
+{
+    return isDimCmdActive(this);
+}
+
+//===========================================================================
 // TechDraw_VerticalDimension
 //===========================================================================
 
@@ -1680,6 +2943,90 @@ void execDistanceY(Gui::Command* cmd)
     std::vector<DimensionGeometry> acceptableDimensionGeometrys({DimensionGeometry::isVertical, DimensionGeometry::isDiagonal, DimensionGeometry::isHybrid});
 
     execDim(cmd, "DistanceY", acceptableGeometry, minimumCounts, acceptableDimensionGeometrys);
+}
+
+//===========================================================================
+// TechDraw_VerticalOrdinateDimension
+//===========================================================================
+
+DEF_STD_CMD_A(CmdTechDrawVerticalOrdinateDimension)
+
+CmdTechDrawVerticalOrdinateDimension::CmdTechDrawVerticalOrdinateDimension()
+    : Command("TechDraw_VerticalOrdinateDimension")
+{
+    sAppModule = "TechDraw";
+    sGroup = QT_TR_NOOP("TechDraw");
+    sMenuText = QT_TR_NOOP("Vertical Ordinate Dimension");
+    sToolTipText = QT_TR_NOOP("Creates vertical ordinate dimensions from selected vertices. First vertex is origin.");
+    sWhatsThis = "TechDraw_VerticalOrdinateDimension";
+    sStatusTip = sToolTipText;
+    sPixmap = "TechDraw_VerticalDimension";
+}
+
+void CmdTechDrawVerticalOrdinateDimension::activated(int iMsg)
+{
+    Q_UNUSED(iMsg);
+    Gui::TaskView::TaskDialog* dlg = Gui::Control().activeDialog();
+    if (dlg) {
+        QMessageBox::warning(Gui::getMainWindow(),
+                             QObject::tr("Task in progress"),
+                             QObject::tr("Close the active task dialog and try again"));
+        return;
+    }
+
+    execOrdinate(this, "DistanceY");
+}
+
+bool CmdTechDrawVerticalOrdinateDimension::isActive()
+{
+    return isDimCmdActive(this);
+}
+
+//===========================================================================
+// TechDraw_OrdinateAutoLayout
+//===========================================================================
+
+DEF_STD_CMD_A(CmdTechDrawOrdinateAutoLayout)
+
+CmdTechDrawOrdinateAutoLayout::CmdTechDrawOrdinateAutoLayout()
+    : Command("TechDraw_OrdinateAutoLayout")
+{
+    sAppModule = "TechDraw";
+    sGroup = QT_TR_NOOP("TechDraw");
+    sMenuText = QT_TR_NOOP("Ordinate Auto Layout");
+    sToolTipText = QT_TR_NOOP("Recomputes ordinate dimension text alignment and baseline offsets for a clean layout");
+    sWhatsThis = "TechDraw_OrdinateAutoLayout";
+    sStatusTip = sToolTipText;
+    sPixmap = "TechDraw_OrdinateDimension";
+}
+
+void CmdTechDrawOrdinateAutoLayout::activated(int iMsg)
+{
+    Q_UNUSED(iMsg);
+    Gui::TaskView::TaskDialog* dlg = Gui::Control().activeDialog();
+    if (dlg) {
+        QMessageBox::warning(Gui::getMainWindow(),
+                             QObject::tr("Task in progress"),
+                             QObject::tr("Close the active task dialog and try again"));
+        return;
+    }
+
+    const AutoLayoutContinueMode continueMode = confirmCancelActiveHandlerForAutoLayout();
+    if (continueMode == AutoLayoutContinueMode::Abort) {
+        return;
+    }
+
+    if (continueMode == AutoLayoutContinueMode::DeferredAfterCancel) {
+        QTimer::singleShot(0, [this]() { execOrdinateAutoLayout(this); });
+        return;
+    }
+
+    execOrdinateAutoLayout(this);
+}
+
+bool CmdTechDrawOrdinateAutoLayout::isActive()
+{
+    return DrawGuiUtil::needPage(this);
 }
 
 //===========================================================================
@@ -2140,6 +3487,10 @@ void CreateTechDrawCommandsDims()
     rcCmdMgr.addCommand(new CmdTechDrawLengthDimension());
     rcCmdMgr.addCommand(new CmdTechDrawHorizontalDimension());
     rcCmdMgr.addCommand(new CmdTechDrawVerticalDimension());
+    rcCmdMgr.addCommand(new CmdTechDrawOrdinateDimension());
+    rcCmdMgr.addCommand(new CmdTechDrawHorizontalOrdinateDimension());
+    rcCmdMgr.addCommand(new CmdTechDrawVerticalOrdinateDimension());
+    rcCmdMgr.addCommand(new CmdTechDrawOrdinateAutoLayout());
     rcCmdMgr.addCommand(new CmdTechDrawAngleDimension());
     rcCmdMgr.addCommand(new CmdTechDraw3PtAngleDimension());
     rcCmdMgr.addCommand(new CmdTechDrawAreaDimension());
@@ -2246,6 +3597,999 @@ void execDim(Gui::Command* cmd, std::string type, StringVector acceptableGeometr
     }
 }
 
+void execOrdinate(Gui::Command* cmd, const std::string& dimType)
+{
+    bool result = _checkDrawViewPart(cmd);
+    if (!result) {
+        QMessageBox::warning(Gui::getMainWindow(),
+                             QObject::tr("Incorrect selection"),
+                             QObject::tr("No view of a part in selection."));
+        return;
+    }
+
+    ReferenceVector references2d;
+    ReferenceVector references3d;
+    TechDraw::DrawViewPart* partFeat =
+        TechDraw::getReferencesFromSelection(references2d, references3d);
+
+    if (!partFeat) {
+        QMessageBox::warning(Gui::getMainWindow(),
+                             QObject::tr("Incorrect selection"),
+                             QObject::tr("No TechDraw view in selection."));
+        return;
+    }
+
+    ReferenceVector vertexRefs;
+    vertexRefs.reserve(references2d.size());
+    for (const auto& ref : references2d) {
+        if (!ref.getSubName().empty()
+            && DrawUtil::getGeomTypeFromName(ref.getSubName()) == "Vertex") {
+            vertexRefs.push_back(ref);
+        }
+    }
+
+    if (vertexRefs.size() < 2) {
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            QObject::tr("Incorrect selection"),
+            QObject::tr("Select at least 2 vertices in one view. The first vertex is the ordinate origin."));
+        return;
+    }
+
+    Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Create ordinate dimensions"));
+
+    std::vector<DrawViewDimension*> dims;
+    dims.reserve(vertexRefs.size());
+    const int axis = (dimType == "DistanceY") ? 1 : 0;
+    const int baselineSideSign = ordinateBatchBaselineSideSign(axis);
+
+    const auto& originRef = vertexRefs.front();
+    {
+        DrawViewOrdinateDimension* datumDim =
+            ordinateDimMaker(partFeat, dimType, originRef, originRef, 0, baselineSideSign);
+        if (datumDim) {
+            initializeBatchOrdinatePlacement(
+                partFeat, datumDim, originRef, axis, baselineSideSign, 0);
+            dims.push_back(datumDim);
+        }
+    }
+
+    for (std::size_t i = 1; i < vertexRefs.size(); ++i) {
+        DrawViewOrdinateDimension* dim = ordinateDimMaker(
+            partFeat, dimType, originRef, vertexRefs[i], static_cast<int>(i), baselineSideSign);
+        if (dim) {
+            initializeBatchOrdinatePlacement(
+                partFeat, dim, originRef, axis, baselineSideSign, static_cast<int>(i));
+            dims.push_back(dim);
+        }
+    }
+
+    Gui::Command::commitCommand();
+
+    if (dims.empty()) {
+        return;
+    }
+
+    partFeat->touch(true);
+
+    Gui::Selection().clearSelection();
+    for (auto* dim : dims) {
+        if (dim) {
+            Gui::Selection().addSelection(
+                partFeat->getDocument()->getName(), dim->getNameInDocument());
+        }
+    }
+
+    execOrdinateAutoLayout(cmd);
+}
+
+void execOrdinateAuto(Gui::Command* cmd)
+{
+    ReferenceVector references2d;
+    ReferenceVector references3d;
+    TechDraw::DrawViewPart* partFeat =
+        TechDraw::getReferencesFromSelection(references2d, references3d);
+
+    if (!partFeat) {
+        QMessageBox::warning(Gui::getMainWindow(),
+                             QObject::tr("Incorrect selection"),
+                             QObject::tr("No TechDraw view in selection."));
+        return;
+    }
+
+    ReferenceVector vertexRefs;
+    vertexRefs.reserve(references2d.size());
+    for (const auto& ref : references2d) {
+        if (!ref.getSubName().empty()
+            && DrawUtil::getGeomTypeFromName(ref.getSubName()) == "Vertex") {
+            vertexRefs.push_back(ref);
+        }
+    }
+
+    if (vertexRefs.size() < 2) {
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            QObject::tr("Incorrect selection"),
+            QObject::tr("Select at least 2 vertices in one view. The first vertex is origin."));
+        return;
+    }
+
+    auto resolvePoint = [partFeat](const ReferenceEntry& ref) -> Base::Vector3d {
+        int idx = DrawUtil::getIndexFromName(ref.getSubName());
+        auto vertex = partFeat->getProjVertexByIndex(idx);
+        return vertex ? vertex->point() : Base::Vector3d(0, 0, 0);
+    };
+
+    Base::Vector3d originPoint = resolvePoint(vertexRefs.front());
+    Base::Vector3d firstTargetPoint = resolvePoint(vertexRefs.at(1));
+    Base::Vector3d delta = firstTargetPoint - originPoint;
+
+    const std::string dimType = (std::fabs(delta.x) >= std::fabs(delta.y)) ? "DistanceX" : "DistanceY";
+    execOrdinate(cmd, dimType);
+}
+
+void execOrdinateAutoLayout(Gui::Command* cmd)
+{
+    App::Document* doc = cmd->getDocument();
+    if (!doc) {
+        return;
+    }
+
+    // Do not force a full document recompute here.
+    // Existing drawings can contain legacy/referenced ordinate dimensions that still
+    // have valid stored geometry for layout; an eager recompute can invalidate/drop
+    // some of them before auto-layout processes the set.
+
+    auto isOrdinateCandidate = [](const TechDraw::DrawViewDimension* dim) {
+        if (!dim) {
+            return false;
+        }
+        if (dynamic_cast<const TechDraw::DrawViewOrdinateDimension*>(dim)) {
+            return true;
+        }
+        const int type = dim->Type.getValue();
+        if (type != DrawViewDimension::DistanceX && type != DrawViewDimension::DistanceY) {
+            return false;
+        }
+        const std::string label = dim->Label.getStrValue();
+        const std::string name = dim->getNameInDocument();
+        return label.rfind("Ordinate", 0) == 0 || name.rfind("Ordinate", 0) == 0;
+    };
+
+    auto extractOrdinateRefs = [](TechDraw::DrawViewDimension* dim,
+                                  ReferenceEntry& originRefOut,
+                                  ReferenceEntry& targetRefOut,
+                                  TechDraw::DrawViewPart*& viewOut) {
+        viewOut = nullptr;
+        if (!dim) {
+            return false;
+        }
+
+        if (auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(dim)) {
+            auto* originObj = ord->OriginReference.getValue();
+            auto* targetObj = ord->TargetReference.getValue();
+            const auto& originSubs = ord->OriginReference.getSubValues();
+            const auto& targetSubs = ord->TargetReference.getSubValues();
+            if (!originObj || !targetObj || originSubs.empty() || targetSubs.empty()) {
+                return false;
+            }
+            auto* view = dynamic_cast<TechDraw::DrawViewPart*>(originObj);
+            if (!view || targetObj != view) {
+                return false;
+            }
+            originRefOut = ReferenceEntry(view, originSubs.front().c_str());
+            targetRefOut = ReferenceEntry(view, targetSubs.front().c_str());
+            viewOut = view;
+            return true;
+        }
+
+        const auto refs = dim->getReferences2d();
+        if (refs.size() < 2) {
+            return false;
+        }
+        auto* view = dynamic_cast<TechDraw::DrawViewPart*>(refs[0].getObject());
+        if (!view || refs[1].getObject() != view) {
+            return false;
+        }
+        if (refs[0].getSubName().empty() || refs[1].getSubName().empty()
+            || DrawUtil::getGeomTypeFromName(refs[0].getSubName()) != "Vertex"
+            || DrawUtil::getGeomTypeFromName(refs[1].getSubName()) != "Vertex") {
+            return false;
+        }
+        originRefOut = refs[0];
+        targetRefOut = refs[1];
+        viewOut = view;
+        return true;
+    };
+
+    std::vector<Gui::SelectionObject> selection = cmd->getSelection().getSelectionEx();
+    const TechDraw::DrawViewPart* selectedView = nullptr;
+    std::vector<DrawViewDimension*> selectedDims;
+    std::vector<TechDraw::DrawViewPart*> selectedDimViews;
+
+    for (const auto& sel : selection) {
+        const auto* obj = sel.getObject();
+        if (!obj) {
+            continue;
+        }
+        if (!selectedView) {
+            selectedView = dynamic_cast<const TechDraw::DrawViewPart*>(obj);
+        }
+        auto* dimConst = dynamic_cast<const TechDraw::DrawViewDimension*>(obj);
+        if (!isOrdinateCandidate(dimConst)) {
+            continue;
+        }
+        auto* dim = const_cast<TechDraw::DrawViewDimension*>(dimConst);
+        selectedDims.push_back(dim);
+        ReferenceEntry originRef;
+        ReferenceEntry targetRef;
+        TechDraw::DrawViewPart* view = nullptr;
+        if (extractOrdinateRefs(dim, originRef, targetRef, view)
+            && std::find(selectedDimViews.begin(), selectedDimViews.end(), view) == selectedDimViews.end()) {
+            selectedDimViews.push_back(view);
+        }
+    }
+
+    std::vector<DrawViewDimension*> dims;
+    if (selectedView) {
+        for (auto* obj : doc->getObjects()) {
+            auto* dim = dynamic_cast<TechDraw::DrawViewDimension*>(obj);
+            if (!isOrdinateCandidate(dim)) {
+                continue;
+            }
+            ReferenceEntry originRef;
+            ReferenceEntry targetRef;
+            TechDraw::DrawViewPart* view = nullptr;
+            if (extractOrdinateRefs(dim, originRef, targetRef, view) && view == selectedView) {
+                dims.push_back(dim);
+            }
+        }
+    }
+    else if (!selectedDims.empty()) {
+        // If one ordinate is selected, layout the whole related set in that view.
+        if (selectedDimViews.empty()) {
+            dims = selectedDims;
+        }
+        else {
+            for (auto* obj : doc->getObjects()) {
+                auto* dim = dynamic_cast<TechDraw::DrawViewDimension*>(obj);
+                if (!isOrdinateCandidate(dim)) {
+                    continue;
+                }
+                ReferenceEntry originRef;
+                ReferenceEntry targetRef;
+                TechDraw::DrawViewPart* view = nullptr;
+                if (extractOrdinateRefs(dim, originRef, targetRef, view)
+                    && std::find(selectedDimViews.begin(), selectedDimViews.end(), view) != selectedDimViews.end()) {
+                    dims.push_back(dim);
+                }
+            }
+        }
+    }
+    else {
+        TechDraw::DrawPage* page = DrawGuiUtil::findPage(cmd, false);
+        if (!page) {
+            return;
+        }
+        for (auto* obj : doc->getObjects()) {
+            auto* dim = dynamic_cast<TechDraw::DrawViewDimension*>(obj);
+            if (!isOrdinateCandidate(dim)) {
+                continue;
+            }
+            if (dim->findParentPage() == page) {
+                dims.push_back(dim);
+            }
+        }
+    }
+
+    std::sort(dims.begin(), dims.end());
+    dims.erase(std::unique(dims.begin(), dims.end()), dims.end());
+    if (dims.empty()) {
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            QObject::tr("No ordinate dimensions"),
+            QObject::tr("No ordinate dimensions found for the current selection."));
+        return;
+    }
+
+    std::unordered_map<DrawViewDimension*, std::size_t> creationOrderByDim;
+    for (auto* obj : doc->getObjects()) {
+        auto* dim = dynamic_cast<TechDraw::DrawViewDimension*>(obj);
+        if (isOrdinateCandidate(dim)) {
+            // Use persistent object IDs instead of iteration order so layout choices
+            // (datum-biased and selection-order modes) remain stable after reopen.
+            const long objectId = dim->getID();
+            creationOrderByDim[dim] = (objectId > 0)
+                ? static_cast<std::size_t>(objectId)
+                : std::numeric_limits<std::size_t>::max();
+        }
+    }
+    const auto modeLayout = ordinatePrefLayoutMode();
+#if TD_ORDINATE_AUTOLAYOUT_DEBUG
+    ordinateAutoLayoutDebugDump(modeLayout, dims.size(), 0);
+#endif
+
+    struct OrdLayoutEntry
+    {
+        DrawViewDimension* dim = nullptr;
+        TechDraw::DrawViewPart* view = nullptr;
+        std::size_t creationOrder = 0;
+        Base::Vector3d origin;
+        Base::Vector3d target;
+        Base::BoundBox3d bounds;
+        int axis = 0;
+        int side = 1;
+        double baseline = 0.0;
+    };
+
+    std::unordered_map<std::string, std::vector<OrdLayoutEntry>> groups;
+    std::vector<TechDraw::DrawViewPart*> touchedViews;
+
+    for (auto* dim : dims) {
+        ReferenceEntry originRef;
+        ReferenceEntry targetRef;
+        TechDraw::DrawViewPart* view = nullptr;
+        if (!extractOrdinateRefs(dim, originRef, targetRef, view) || !view) {
+            continue;
+        }
+
+        Base::BoundBox3d bounds = view->getBoundingBox();
+        if (!bounds.IsValid()) {
+            continue;
+        }
+
+        Base::Vector3d origin;
+        Base::Vector3d target;
+        const bool haveOrigin = tryResolveProjectedRefPoint(view, originRef, origin);
+        const bool haveTarget = tryResolveProjectedRefPoint(view, targetRef, target);
+        if (!haveOrigin || !haveTarget) {
+            const TechDraw::pointPair linePoints = dim->getLinearPoints();
+            origin = Base::Vector3d(linePoints.first().x, -linePoints.first().y, linePoints.first().z);
+            target = Base::Vector3d(linePoints.second().x, -linePoints.second().y, linePoints.second().z);
+        }
+
+        int axis = 0;
+        if (auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(dim)) {
+            axis = ord->Axis.getValue();
+        }
+        else {
+            axis = (dim->Type.getValue() == DrawViewDimension::DistanceY) ? 1 : 0;
+        }
+
+        double baseline = 0.0;
+        int side = 1;
+        if (auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(dim)) {
+            baseline = ordinateBaselineFromOriginOffset(axis, origin, ord->BaselineOffset.getValue());
+        }
+        else if (axis == 1) {  // Legacy Y ordinate: horizontal leader to X baseline
+            baseline = dim->X.getValue();
+        }
+        else {  // Legacy X ordinate: vertical leader to Y baseline
+            baseline = -dim->Y.getValue();
+        }
+
+        if (axis == 1) {
+            const double centerX = (bounds.MinX + bounds.MaxX) * 0.5;
+            side = (baseline >= centerX) ? 1 : -1;
+        }
+        else {
+            const double centerY = (bounds.MinY + bounds.MaxY) * 0.5;
+            side = (baseline >= centerY) ? 1 : -1;
+        }
+
+        std::string key = std::string(view->getNameInDocument()) + "|" + originRef.getSubName() + "|"
+            + std::to_string(axis) + "|" + std::to_string(side);
+        const auto orderIt = creationOrderByDim.find(dim);
+        const std::size_t creationOrder = (orderIt != creationOrderByDim.end())
+            ? orderIt->second
+            : std::numeric_limits<std::size_t>::max();
+        groups[key].push_back(
+            {dim, view, creationOrder, origin, target, bounds, axis, side, baseline});
+
+        if (std::find(touchedViews.begin(), touchedViews.end(), view) == touchedViews.end()) {
+            touchedViews.push_back(view);
+        }
+    }
+
+    if (groups.empty()) {
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            QObject::tr("No ordinate dimensions"),
+            QObject::tr("No valid ordinate dimensions found for auto layout."));
+        return;
+    }
+
+#if TD_ORDINATE_AUTOLAYOUT_DEBUG
+    ordinateAutoLayoutDebugDump(modeLayout, dims.size(), groups.size());
+#endif
+
+    Gui::Command::openCommand(QT_TRANSLATE_NOOP("Command", "Auto layout ordinate dimensions"));
+
+    for (auto& [_, entries] : groups) {
+        if (entries.empty()) {
+            continue;
+        }
+
+        const int axis = entries.front().axis;
+        const int side = entries.front().side;
+        Base::BoundBox3d viewBounds = entries.front().bounds;
+        if (!viewBounds.IsValid()) {
+            for (const auto& e : entries) {
+                viewBounds.Add(e.bounds);
+            }
+        }
+        if (!viewBounds.IsValid()) {
+            continue;
+        }
+        const auto firstCreatedIt = std::min_element(
+            entries.begin(),
+            entries.end(),
+            [](const OrdLayoutEntry& a, const OrdLayoutEntry& b) {
+                return a.creationOrder < b.creationOrder;
+            });
+
+        auto edgeForSide = [&](const OrdLayoutEntry&) {
+            if (axis == 1) {
+                return (side > 0) ? viewBounds.MaxX : viewBounds.MinX;
+            }
+            return (side > 0) ? viewBounds.MaxY : viewBounds.MinY;
+        };
+
+        double maxPerimeterDistance = 0.0;
+        double minPerimeterDistance = std::numeric_limits<double>::infinity();
+        for (const auto& e : entries) {
+            const double dist = std::abs(e.baseline - edgeForSide(e));
+            maxPerimeterDistance = std::max(maxPerimeterDistance, dist);
+            if (dist > 1.0e-6) {
+                minPerimeterDistance = std::min(minPerimeterDistance, dist);
+            }
+        }
+
+        // Rule: first snapped offset in each datum+axis+side group defines baseline distance.
+        double commonPerimeterDistance = 0.0;
+        if (firstCreatedIt != entries.end()) {
+            const double firstDist = std::abs(firstCreatedIt->baseline - edgeForSide(*firstCreatedIt));
+            commonPerimeterDistance = (firstDist > 1.0e-6) ? firstDist : 0.0;
+        }
+        if (commonPerimeterDistance <= 1.0e-6 && std::isfinite(minPerimeterDistance)) {
+            commonPerimeterDistance = minPerimeterDistance;
+        }
+        if (commonPerimeterDistance <= 1.0e-6) {
+            commonPerimeterDistance = maxPerimeterDistance;
+        }
+
+        for (auto& e : entries) {
+            const double edge = edgeForSide(e);
+            const double commonBaseline = edge + static_cast<double>(side) * commonPerimeterDistance;
+            e.baseline = commonBaseline;
+            if (auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(e.dim)) {
+                ord->BaselineOffset.setValue(
+                    ordinateOffsetFromOriginToBaseline(axis, e.origin, commonBaseline));
+            }
+        }
+
+        struct AutoLayoutEntryData
+        {
+            OrdLayoutEntry* entry = nullptr;
+            double textGap = 0.0;
+            double fontSize = 0.0;
+            std::string dimText;
+            std::string fontFamily;
+            double halfToward = 0.0;
+            double halfAcross = 0.0;
+            double originAcrossCoord = 0.0;
+            double baseAcrossCoord = 0.0;
+            double resolvedAcrossCoord = 0.0;
+        };
+
+        std::vector<AutoLayoutEntryData> layoutData;
+        layoutData.reserve(entries.size());
+        const double acrossBoundMin = (axis == 1) ? viewBounds.MinY : viewBounds.MinX;
+        const double acrossBoundMax = (axis == 1) ? viewBounds.MaxY : viewBounds.MaxX;
+
+        auto placeTextCenter = [&](AutoLayoutEntryData& data, double acrossCoord) {
+            if (!data.entry || !data.entry->dim) {
+                return;
+            }
+            const double clearFromLeaderEnd = std::max(0.5, data.textGap + data.halfToward);
+            if (axis == 1) {  // horizontal leaders (Y ordinate)
+                const double baselineX = data.entry->baseline;
+                const double desiredX = baselineX + static_cast<double>(side) * clearFromLeaderEnd;
+                data.entry->dim->X.setValue(desiredX);
+                data.entry->dim->Y.setValue(-acrossCoord);
+                return;
+            }
+
+            // vertical leaders (X ordinate)
+            const double baselineY = data.entry->baseline;
+            const double desiredY = baselineY + static_cast<double>(side) * clearFromLeaderEnd;
+            data.entry->dim->X.setValue(acrossCoord);
+            data.entry->dim->Y.setValue(-desiredY);
+        };
+
+        for (auto& e : entries) {
+            AutoLayoutEntryData data;
+            data.entry = &e;
+
+            auto* vp = freecad_cast<ViewProviderDimension*>(
+                Gui::Application::Instance->getViewProvider(e.dim));
+            const int standardStyle = vp ? vp->StandardAndStyle.getValue()
+                                         : Preferences::getPreferenceGroup("Dimensions")->GetInt(
+                                               "StandardAndStyle",
+                                               ViewProviderDimension::STD_STYLE_ISO_ORIENTED);
+            const bool isAsme = standardStyle == ViewProviderDimension::STD_STYLE_ASME_INLINED
+                || standardStyle == ViewProviderDimension::STD_STYLE_ASME_REFERENCING;
+            const double lineWidth = vp ? std::max(0.01, vp->LineWidth.getValue())
+                                        : std::max(0.01, TechDraw::LineGroup::getDefaultWidth("Thin"));
+            data.textGap = isAsme
+                ? lineWidth * (vp ? vp->GapFactorASME.getValue() : Preferences::GapASME())
+                : lineWidth * (vp ? vp->LineSpacingFactorISO.getValue()
+                                  : static_cast<double>(Preferences::LineSpacingISO()));
+            data.fontSize = vp ? std::max(1.0, vp->Fontsize.getValue())
+                               : std::max(1.0, Preferences::dimFontSizeMM());
+            data.dimText = e.dim->getFormattedDimensionValue();
+            data.fontFamily = vp ? std::string(vp->Font.getValue()) : Preferences::labelFont();
+            data.originAcrossCoord = (axis == 1) ? e.origin.y : e.origin.x;
+            data.baseAcrossCoord = (axis == 1) ? e.target.y : e.target.x;
+            data.resolvedAcrossCoord = data.baseAcrossCoord;
+
+            const double fallbackHalfToward =
+                ordinateHalfTextAlong(data.dimText, data.fontFamily, data.fontSize);
+            data.halfToward = fallbackHalfToward;
+            placeTextCenter(data, data.baseAcrossCoord);
+            if (auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(e.dim)) {
+                ord->ShowEndpointGlyph.setValue(false);
+            }
+            e.dim->recomputeFeature();
+
+            const bool useYAxis = (axis == 1);
+            data.halfToward = ordinateHalfTextTowardLeaderRendered(e.dim,
+                                                                   useYAxis,
+                                                                   side,
+                                                                   data.dimText,
+                                                                   data.fontFamily,
+                                                                   data.fontSize);
+            data.halfAcross = ordinateHalfTextAcrossLeaderRendered(e.dim,
+                                                                   useYAxis,
+                                                                   data.dimText,
+                                                                   data.fontFamily,
+                                                                   data.fontSize);
+            placeTextCenter(data, data.baseAcrossCoord);
+            e.dim->recomputeFeature();
+
+            layoutData.push_back(std::move(data));
+        }
+
+        if (layoutData.size() > 1) {
+            const double clearance = std::max(0.5, ordinatePrefTextClearance());
+            std::vector<size_t> order(layoutData.size());
+            std::iota(order.begin(), order.end(), 0);
+            constexpr double coordEps = 1.0e-6;
+
+            auto sortByBaseAscending = [&]() {
+                std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+                    const double da = layoutData[a].baseAcrossCoord;
+                    const double db = layoutData[b].baseAcrossCoord;
+                    if (std::abs(da - db) <= coordEps) {
+                        return layoutData[a].entry->creationOrder < layoutData[b].entry->creationOrder;
+                    }
+                    return da < db;
+                });
+            };
+
+            auto pairMinGap = [&](size_t leftOrderPos, size_t rightOrderPos) {
+                const AutoLayoutEntryData& left = layoutData[order[leftOrderPos]];
+                const AutoLayoutEntryData& right = layoutData[order[rightOrderPos]];
+                return left.halfAcross + right.halfAcross + clearance;
+            };
+
+            auto findDatumPos = [&](size_t left, size_t right) {
+                int datumPos = -1;
+                std::size_t bestCreationOrder = std::numeric_limits<std::size_t>::max();
+                for (size_t j = left; j <= right; ++j) {
+                    const AutoLayoutEntryData& data = layoutData[order[j]];
+                    if (std::abs(data.baseAcrossCoord - data.originAcrossCoord) <= coordEps * 10.0
+                        && data.entry->creationOrder < bestCreationOrder) {
+                        bestCreationOrder = data.entry->creationOrder;
+                        datumPos = static_cast<int>(j - left);
+                    }
+                }
+                return datumPos;
+            };
+
+            auto buildPacked = [&](size_t left, size_t right) {
+                const size_t m = right - left + 1;
+                std::vector<double> packed(m, 0.0);
+                for (size_t j = 1; j < m; ++j) {
+                    packed[j] = packed[j - 1] + pairMinGap(left + j - 1, left + j);
+                }
+                return packed;
+            };
+
+            auto computeShiftBounds = [&](size_t left,
+                                          size_t right,
+                                          const std::vector<double>& packed,
+                                          bool useViewBounds,
+                                          int directionSign) {
+                double minShift = -std::numeric_limits<double>::infinity();
+                double maxShift = std::numeric_limits<double>::infinity();
+                const size_t m = right - left + 1;
+
+                if (useViewBounds && std::isfinite(acrossBoundMin) && std::isfinite(acrossBoundMax)) {
+                    for (size_t j = 0; j < m; ++j) {
+                        const AutoLayoutEntryData& data = layoutData[order[left + j]];
+                        const double sideMin = acrossBoundMin + clearance + data.halfAcross;
+                        const double sideMax = acrossBoundMax - clearance - data.halfAcross;
+                        minShift = std::max(minShift, sideMin - packed[j]);
+                        maxShift = std::min(maxShift, sideMax - packed[j]);
+                    }
+                }
+
+                if (left > 0) {
+                    const AutoLayoutEntryData& prev = layoutData[order[left - 1]];
+                    const AutoLayoutEntryData& first = layoutData[order[left]];
+                    const double minGap = prev.halfAcross + first.halfAcross + clearance;
+                    minShift = std::max(minShift, prev.resolvedAcrossCoord + minGap - packed.front());
+                }
+                if (right + 1 < order.size()) {
+                    const AutoLayoutEntryData& last = layoutData[order[right]];
+                    const AutoLayoutEntryData& next = layoutData[order[right + 1]];
+                    const double minGap = last.halfAcross + next.halfAcross + clearance;
+                    maxShift = std::min(maxShift, next.resolvedAcrossCoord - minGap - packed.back());
+                }
+
+                // Direction-constrained modes: +1 => move only toward positive across direction,
+                // -1 => move only toward negative across direction.
+                if (directionSign > 0) {
+                    for (size_t j = 0; j < m; ++j) {
+                        minShift = std::max(minShift,
+                                            layoutData[order[left + j]].baseAcrossCoord - packed[j]);
+                    }
+                }
+                else if (directionSign < 0) {
+                    for (size_t j = 0; j < m; ++j) {
+                        maxShift = std::min(maxShift,
+                                            layoutData[order[left + j]].baseAcrossCoord - packed[j]);
+                    }
+                }
+
+                return std::pair<double, double>(minShift, maxShift);
+            };
+
+            auto applyPackedCluster = [&](size_t left,
+                                          size_t right,
+                                          double preferredShift,
+                                          bool useViewBounds,
+                                          int directionSign,
+                                          bool preserveDatum) {
+                const std::vector<double> packed = buildPacked(left, right);
+                auto [minShift, maxShift] =
+                    computeShiftBounds(left, right, packed, useViewBounds, directionSign);
+                if (minShift > maxShift && directionSign != 0) {
+                    // Direction constraints can make a solvable cluster infeasible; relax direction
+                    // so minimum boundary spacing is still guaranteed.
+                    std::tie(minShift, maxShift) =
+                        computeShiftBounds(left, right, packed, useViewBounds, 0);
+                    directionSign = 0;
+                }
+                if (minShift > maxShift) {
+                    return false;
+                }
+
+                const int datumPos = preserveDatum ? findDatumPos(left, right) : -1;
+                const double datumShift = (datumPos >= 0)
+                    ? (layoutData[order[left + static_cast<size_t>(datumPos)]].baseAcrossCoord
+                       - packed[static_cast<size_t>(datumPos)])
+                    : 0.0;
+                if (datumPos >= 0 && directionSign != 0
+                    && (datumShift < minShift - coordEps || datumShift > maxShift + coordEps)) {
+                    auto [relaxedMinShift, relaxedMaxShift] =
+                        computeShiftBounds(left, right, packed, useViewBounds, 0);
+                    if (relaxedMinShift <= relaxedMaxShift
+                        && datumShift >= relaxedMinShift - coordEps
+                        && datumShift <= relaxedMaxShift + coordEps) {
+                        minShift = relaxedMinShift;
+                        maxShift = relaxedMaxShift;
+                        directionSign = 0;
+                    }
+                }
+
+                double shift = preferredShift;
+                if (directionSign > 0) {
+                    shift = minShift;
+                }
+                else if (directionSign < 0) {
+                    shift = maxShift;
+                }
+
+                if (datumPos >= 0) {
+                    if (datumShift >= minShift - coordEps && datumShift <= maxShift + coordEps) {
+                        shift = datumShift;
+                    }
+                }
+
+                shift = std::clamp(shift, minShift, maxShift);
+                for (size_t j = 0; j < packed.size(); ++j) {
+                    layoutData[order[left + j]].resolvedAcrossCoord = packed[j] + shift;
+                }
+                return true;
+            };
+
+            auto buildConflictClusters = [&](double slack) {
+                std::vector<std::pair<size_t, size_t>> clusters;
+                const size_t n = order.size();
+                for (size_t i = 1; i < n; ++i) {
+                    const double gap = layoutData[order[i]].baseAcrossCoord
+                        - layoutData[order[i - 1]].baseAcrossCoord;
+                    if (gap + coordEps < pairMinGap(i - 1, i) + slack) {
+                        size_t left = i - 1;
+                        size_t right = i;
+                        while (right + 1 < n) {
+                            const double nextGap = layoutData[order[right + 1]].baseAcrossCoord
+                                - layoutData[order[right]].baseAcrossCoord;
+                            if (nextGap + coordEps < pairMinGap(right, right + 1) + slack) {
+                                ++right;
+                            }
+                            else {
+                                break;
+                            }
+                        }
+                        clusters.emplace_back(left, right);
+                        i = right;
+                    }
+                }
+                return clusters;
+            };
+
+            sortByBaseAscending();
+            for (size_t idx : order) {
+                layoutData[idx].resolvedAcrossCoord = layoutData[idx].baseAcrossCoord;
+            }
+
+            struct ModeRules
+            {
+                bool distributeAcrossSpan = false;
+                bool preserveDatumAnchor = false;
+                bool enforceDirection = false;
+                bool allowDirectionRelaxation = false;
+            };
+
+            ModeRules rules;
+            switch (modeLayout) {
+                case OrdinateLayoutMode::DatumBiased:
+                    rules.preserveDatumAnchor = true;
+                    rules.enforceDirection = true;
+                    rules.allowDirectionRelaxation = false;
+                    break;
+                case OrdinateLayoutMode::FullSpanDistribution:
+                    rules.distributeAcrossSpan = true;
+                    // Full-span is purely distribution-focused; do not anchor datum.
+                    rules.preserveDatumAnchor = false;
+                    rules.enforceDirection = false;
+                    rules.allowDirectionRelaxation = false;
+                    break;
+            }
+
+            int modeDirectionSign = 0;
+
+            if (rules.distributeAcrossSpan) {
+                const size_t m = order.size();
+                if (m > 1) {
+                    const size_t left = 0;
+                    const size_t right = m - 1;
+                    const std::vector<double> packed = buildPacked(left, right);
+                    const double packedCenter = 0.5 * (packed.front() + packed.back());
+                    const double compactSpan = packed.back() - packed.front();
+                    const bool haveBounds = std::isfinite(acrossBoundMin) && std::isfinite(acrossBoundMax);
+
+                    if (haveBounds) {
+                        const double availableMin =
+                            acrossBoundMin + clearance + layoutData[order[left]].halfAcross;
+                        const double availableMax =
+                            acrossBoundMax - clearance - layoutData[order[right]].halfAcross;
+                        const double availableSpan = availableMax - availableMin;
+
+                        if (availableSpan > coordEps && availableSpan + coordEps >= compactSpan) {
+                            // Deterministic full-span rule:
+                            // keep minimum per-pair spacing, then distribute remaining span uniformly.
+                            const double extraPerGap =
+                                (availableSpan - compactSpan) / static_cast<double>(m - 1);
+                            for (size_t j = 0; j < m; ++j) {
+                                layoutData[order[j]].resolvedAcrossCoord = availableMin + packed[j]
+                                    + extraPerGap * static_cast<double>(j);
+                            }
+                        }
+                        else {
+                            const double availableCenter = 0.5 * (availableMin + availableMax);
+                            const double preferredShift = availableCenter - packedCenter;
+                            // If compact spacing cannot fit inside side span, keep compact spacing
+                            // and allow overrun instead of squeezing inward.
+                            applyPackedCluster(left, right, preferredShift, false, 0, false);
+                        }
+                    }
+                    else {
+                        const double baseCenter = 0.5
+                            * (layoutData[order[left]].baseAcrossCoord
+                               + layoutData[order[right]].baseAcrossCoord);
+                        const double preferredShift = baseCenter - packedCenter;
+                        applyPackedCluster(left, right, preferredShift, false, 0, false);
+                    }
+                }
+            }
+            else {
+                // Datum-biased direction is explicitly controlled by user preference.
+                modeDirectionSign = (axis == 1) ? ordinatePrefFixedDirectionY()
+                                                : ordinatePrefFixedDirectionX();
+
+                const std::vector<std::pair<size_t, size_t>> clusters = buildConflictClusters(0.0);
+                for (const auto& cluster : clusters) {
+                    const size_t left = cluster.first;
+                    const size_t right = cluster.second;
+                    const bool preserveDatum = rules.preserveDatumAnchor;
+                    bool applied =
+                        applyPackedCluster(left, right, 0.0, false, modeDirectionSign, preserveDatum);
+                    if (!applied && modeDirectionSign != 0 && rules.allowDirectionRelaxation) {
+                        applied = applyPackedCluster(left, right, 0.0, false, 0, preserveDatum);
+                    }
+                    if (!applied && preserveDatum) {
+                        applyPackedCluster(left, right, 0.0, false, 0, false);
+                    }
+                }
+            }
+
+            auto buildResolvedConflictClusters = [&]() {
+                std::vector<std::pair<size_t, size_t>> clusters;
+                const size_t n = order.size();
+                for (size_t i = 1; i < n; ++i) {
+                    const double gap = layoutData[order[i]].resolvedAcrossCoord
+                        - layoutData[order[i - 1]].resolvedAcrossCoord;
+                    if (gap + coordEps < pairMinGap(i - 1, i)) {
+                        size_t left = i - 1;
+                        size_t right = i;
+                        while (right + 1 < n) {
+                            const double nextGap = layoutData[order[right + 1]].resolvedAcrossCoord
+                                - layoutData[order[right]].resolvedAcrossCoord;
+                            if (nextGap + coordEps < pairMinGap(right, right + 1)) {
+                                ++right;
+                            }
+                            else {
+                                break;
+                            }
+                        }
+                        clusters.emplace_back(left, right);
+                        i = right;
+                    }
+                }
+                return clusters;
+            };
+
+            const bool preserveDatumInConflicts =
+                rules.preserveDatumAnchor;
+
+            auto enforceStrictClearanceCluster = [&](size_t left, size_t right) {
+                if (right <= left || right >= order.size()) {
+                    return false;
+                }
+                bool changed = false;
+                const int datumPosLocal = preserveDatumInConflicts ? findDatumPos(left, right) : -1;
+                if (datumPosLocal >= 0) {
+                    const size_t d = left + static_cast<size_t>(datumPosLocal);
+                    const double datumBase = layoutData[order[d]].baseAcrossCoord;
+                    if (std::abs(layoutData[order[d]].resolvedAcrossCoord - datumBase) > coordEps) {
+                        layoutData[order[d]].resolvedAcrossCoord = datumBase;
+                        changed = true;
+                    }
+                    for (size_t i = d + 1; i <= right; ++i) {
+                        const double need = pairMinGap(i - 1, i);
+                        const double minPos = layoutData[order[i - 1]].resolvedAcrossCoord + need;
+                        if (layoutData[order[i]].resolvedAcrossCoord + coordEps < minPos) {
+                            layoutData[order[i]].resolvedAcrossCoord = minPos;
+                            changed = true;
+                        }
+                    }
+                    for (size_t i = d; i > left; --i) {
+                        const double need = pairMinGap(i - 1, i);
+                        const double maxPos = layoutData[order[i]].resolvedAcrossCoord - need;
+                        if (layoutData[order[i - 1]].resolvedAcrossCoord > maxPos + coordEps) {
+                            layoutData[order[i - 1]].resolvedAcrossCoord = maxPos;
+                            changed = true;
+                        }
+                    }
+                }
+                else {
+                    for (size_t i = left + 1; i <= right; ++i) {
+                        const double need = pairMinGap(i - 1, i);
+                        const double minPos = layoutData[order[i - 1]].resolvedAcrossCoord + need;
+                        if (layoutData[order[i]].resolvedAcrossCoord + coordEps < minPos) {
+                            layoutData[order[i]].resolvedAcrossCoord = minPos;
+                            changed = true;
+                        }
+                    }
+                }
+
+                // Keep correction local to this conflict component and immediate neighbors.
+                double minShift = -std::numeric_limits<double>::infinity();
+                double maxShift = std::numeric_limits<double>::infinity();
+                if (left > 0) {
+                    const double need = pairMinGap(left - 1, left);
+                    minShift = std::max(minShift,
+                                        layoutData[order[left - 1]].resolvedAcrossCoord + need
+                                            - layoutData[order[left]].resolvedAcrossCoord);
+                }
+                if (right + 1 < order.size()) {
+                    const double need = pairMinGap(right, right + 1);
+                    maxShift = std::min(maxShift,
+                                        layoutData[order[right + 1]].resolvedAcrossCoord - need
+                                            - layoutData[order[right]].resolvedAcrossCoord);
+                }
+
+                if (minShift <= maxShift) {
+                    double shift = std::clamp(0.0, minShift, maxShift);
+                    if (datumPosLocal >= 0) {
+                        const size_t d = left + static_cast<size_t>(datumPosLocal);
+                        const double keepDatumShift = layoutData[order[d]].baseAcrossCoord
+                            - layoutData[order[d]].resolvedAcrossCoord;
+                        shift = std::clamp(keepDatumShift, minShift, maxShift);
+                    }
+                    if (std::abs(shift) > coordEps) {
+                        changed = true;
+                        for (size_t i = left; i <= right; ++i) {
+                            layoutData[order[i]].resolvedAcrossCoord += shift;
+                        }
+                    }
+                }
+
+                for (size_t i = left + 1; i <= right; ++i) {
+                    const double need = pairMinGap(i - 1, i);
+                    const double minPos = layoutData[order[i - 1]].resolvedAcrossCoord + need;
+                    if (layoutData[order[i]].resolvedAcrossCoord + coordEps < minPos) {
+                        layoutData[order[i]].resolvedAcrossCoord = minPos;
+                        changed = true;
+                    }
+                }
+                return changed;
+            };
+
+            // Enforce spacing/bounds invariants, but only on conflicting components.
+            for (int iter = 0; iter < 4; ++iter) {
+                const auto conflicts = buildResolvedConflictClusters();
+                if (conflicts.empty()) {
+                    break;
+                }
+                bool changed = false;
+                for (const auto& cluster : conflicts) {
+                    changed = enforceStrictClearanceCluster(cluster.first, cluster.second) || changed;
+                }
+                if (!changed) {
+                    break;
+                }
+            }
+
+            // No compact fallback and no boundary squeezing pass:
+            // preserve mode rules, resolve conflicts locally, and allow overrun when needed.
+
+            const double denom = std::max(0.5, clearance);
+            for (auto& data : layoutData) {
+                placeTextCenter(data, data.resolvedAcrossCoord);
+                const double shift = (data.resolvedAcrossCoord - data.baseAcrossCoord);
+                int stack = static_cast<int>(std::ceil(std::abs(shift) / denom));
+                stack = (shift >= 0.0) ? stack : -stack;
+                if (auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(data.entry->dim)) {
+                    ord->StackIndex.setValue(stack);
+                }
+                data.entry->dim->recomputeFeature();
+            }
+        }
+    }
+
+    Gui::Command::commitCommand();
+    for (auto* view : touchedViews) {
+        if (view) {
+            view->touch(true);
+        }
+    }
+}
+
 DrawViewDimension* dimensionMaker(TechDraw::DrawViewPart* dvp, std::string dimType,
                                   ReferenceVector references2d, ReferenceVector references3d)
 {
@@ -2303,6 +4647,57 @@ DrawViewDimension* dimMaker(TechDraw::DrawViewPart* dvp, std::string dimType,
 
     dim->recomputeFeature();
 
+    return dim;
+}
+
+DrawViewOrdinateDimension* ordinateDimMaker(TechDraw::DrawViewPart* dvp,
+                                            const std::string& dimType,
+                                            const ReferenceEntry& originRef,
+                                            const ReferenceEntry& targetRef,
+                                            int stackIndex,
+                                            int baselineSign)
+{
+    TechDraw::DrawPage* page = dvp->findParentPage();
+    std::string pageName = page->getNameInDocument();
+    const bool isDatumDimension = originRef.getObject() == targetRef.getObject()
+        && originRef.getSubName() == targetRef.getSubName();
+    std::string dimName = dvp->getDocument()->getUniqueObjectName(
+        isDatumDimension ? "OrdinateDatum" : "OrdinateDimension");
+
+    Gui::Command::doCommand(Gui::Command::Doc,
+                            "App.activeDocument().addObject('TechDraw::DrawViewOrdinateDimension', '%s')",
+                            dimName.c_str());
+    Gui::Command::doCommand(Gui::Command::Doc,
+                            "App.activeDocument().%s.translateLabel('DrawViewOrdinateDimension', 'OrdinateDimension', '%s')",
+                            dimName.c_str(),
+                            dimName.c_str());
+    if (isDatumDimension) {
+        Gui::Command::doCommand(Gui::Command::Doc,
+                                "App.activeDocument().%s.Label = 'OrdinateDatum'",
+                                dimName.c_str());
+    }
+    Gui::Command::doCommand(Gui::Command::Doc,
+                            "App.activeDocument().%s.addView(App.activeDocument().%s)",
+                            pageName.c_str(),
+                            dimName.c_str());
+
+    auto* dim =
+        dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(dvp->getDocument()->getObject(dimName.c_str()));
+    if (!dim) {
+        throw Base::TypeError("ordinateDimMaker - ordinate dimension not found");
+    }
+
+    dim->OriginReference.setValue(originRef.getObject(), {originRef.getSubName()});
+    dim->TargetReference.setValue(targetRef.getObject(), {targetRef.getSubName()});
+    dim->Axis.setValue((dimType == "DistanceY") ? "Y" : "X");
+    dim->MeasureType.setValue("Projected");
+
+    const double fontSize = Preferences::dimFontSizeMM();
+    dim->StackSpacing.setValue(std::max(4.0, fontSize * 1.5));
+    dim->BaselineOffset.setValue(dim->StackSpacing.getValue() * 2.0 * static_cast<double>(baselineSign));
+    dim->StackIndex.setValue(stackIndex);
+
+    dim->recomputeFeature();
     return dim;
 }
 

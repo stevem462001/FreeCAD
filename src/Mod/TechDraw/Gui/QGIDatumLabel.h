@@ -110,6 +110,8 @@ protected:
     void setSeps(std::vector<int> newSeps) { seps = newSeps; }
 
 private:
+    bool m_allowSnap;
+
     bool verticalSep;
     std::vector<int> seps;
 

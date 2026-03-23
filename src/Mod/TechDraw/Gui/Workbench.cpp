@@ -85,6 +85,10 @@ Gui::MenuItem* Workbench::setupMenuBar() const
     *dimensions << "TechDraw_LengthDimension";
     *dimensions << "TechDraw_HorizontalDimension";
     *dimensions << "TechDraw_VerticalDimension";
+    *dimensions << "TechDraw_OrdinateDimension";
+    *dimensions << "TechDraw_HorizontalOrdinateDimension";
+    *dimensions << "TechDraw_VerticalOrdinateDimension";
+    *dimensions << "TechDraw_OrdinateAutoLayout";
     *dimensions << "TechDraw_RadiusDimension";
     *dimensions << "TechDraw_DiameterDimension";
     *dimensions << "TechDraw_AngleDimension";
@@ -327,6 +331,8 @@ Gui::ToolBarItem* Workbench::setupToolBars() const
         *dims << "TechDraw_LengthDimension";
         *dims << "TechDraw_HorizontalDimension";
         *dims << "TechDraw_VerticalDimension";
+        *dims << "TechDraw_OrdinateDimension";
+        *dims << "TechDraw_OrdinateAutoLayout";
         *dims << "TechDraw_RadiusDimension";
         *dims << "TechDraw_DiameterDimension";
         *dims << "TechDraw_AngleDimension";
@@ -432,6 +438,8 @@ Gui::ToolBarItem* Workbench::setupCommandBars() const
     *dims << "TechDraw_LengthDimension";
     *dims << "TechDraw_HorizontalDimension";
     *dims << "TechDraw_VerticalDimension";
+    *dims << "TechDraw_OrdinateDimension";
+    *dims << "TechDraw_OrdinateAutoLayout";
     *dims << "TechDraw_RadiusDimension";
     *dims << "TechDraw_DiameterDimension";
     *dims << "TechDraw_AngleDimension";

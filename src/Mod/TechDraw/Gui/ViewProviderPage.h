@@ -101,6 +101,7 @@ public:
     bool onDelete(const std::vector<std::string>& parms) override;
     void onChanged(const App::Property* prop) override;
     void updateData(const App::Property* prop) override;
+    void finishRestoring() override;
 
     TechDraw::DrawPage* getDrawPage() const;
     TechDraw::DrawTemplate* getTemplate() const;
@@ -148,12 +149,15 @@ protected:
     void createMDIViewPage();
 
 private:
+    void relayoutRestoredOrdinateDimensions();
+
     QPointer<MDIViewPage> m_mdiView;
     std::string m_pageName;
     QPointer<QGVPage> m_graphicsView;
     QGSPage* m_graphicsScene;
 
     bool m_frameToggle{false};      // replacement for ShowFrame property to avoid marking document changed
+    bool m_restoreOrdinateLayoutPending{false};
 };
 
 }// namespace TechDrawGui

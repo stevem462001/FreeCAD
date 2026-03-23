@@ -27,6 +27,7 @@
 # include <QMessageBox>
 # include <QPointer>
 # include <QTextStream>
+# include <QTimer>
 
 #include <fastsignals/signal.h>
 #include <fastsignals/connection.h>
@@ -38,6 +39,7 @@
 #include <Gui/CommandT.h>
 #include <Gui/Document.h>
 #include <Gui/MainWindow.h>
+#include <Gui/Selection/Selection.h>
 #include <Gui/ViewProviderDocumentObject.h>
 #include <Mod/TechDraw/App/DrawHatch.h>
 #include <Mod/TechDraw/App/DrawGeomHatch.h>
@@ -47,6 +49,8 @@
 #include <Mod/TechDraw/App/DrawView.h>
 #include <Mod/TechDraw/App/DrawViewBalloon.h>
 #include <Mod/TechDraw/App/DrawViewDimension.h>
+#include <Mod/TechDraw/App/DrawViewOrdinateDimension.h>
+#include <Mod/TechDraw/App/DrawViewPart.h>
 #include <Mod/TechDraw/App/DrawWeldSymbol.h>
 #include <Mod/TechDraw/App/Preferences.h>
 
@@ -183,6 +187,50 @@ void ViewProviderPage::updateData(const App::Property* prop)
     }
 
     Gui::ViewProviderDocumentObject::updateData(prop);
+}
+
+void ViewProviderPage::finishRestoring()
+{
+    Gui::ViewProviderDocumentObject::finishRestoring();
+
+    if (m_restoreOrdinateLayoutPending) {
+        return;
+    }
+
+    auto* page = getDrawPage();
+    App::Document* doc = page ? page->getDocument() : nullptr;
+    if (!page || !doc) {
+        return;
+    }
+
+    bool hasOrdinateDimensions = false;
+    for (auto* obj : doc->getObjects()) {
+        auto* dim = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(obj);
+        if (!dim || dim->findParentPage() != page) {
+            continue;
+        }
+        hasOrdinateDimensions = true;
+        break;
+    }
+    if (!hasOrdinateDimensions) {
+        return;
+    }
+
+    m_restoreOrdinateLayoutPending = true;
+    App::Document* restoreDoc = doc;
+    const std::string restorePageName = page->getNameInDocument();
+    QTimer::singleShot(0, [restoreDoc, restorePageName]() {
+        if (!restoreDoc) {
+            return;
+        }
+        auto* pageObj = restoreDoc->getObject(restorePageName.c_str());
+        auto* vp = pageObj
+            ? dynamic_cast<ViewProviderPage*>(Gui::Application::Instance->getViewProvider(pageObj))
+            : nullptr;
+        if (vp) {
+            vp->relayoutRestoredOrdinateDimensions();
+        }
+    });
 }
 
 bool ViewProviderPage::onDelete(const std::vector<std::string>& parms)
@@ -522,6 +570,47 @@ void ViewProviderPage::onGuiRepaint(const TechDraw::DrawPage* dp)
             m_graphicsScene->fixOrphans();
         }
     }
+}
+
+void ViewProviderPage::relayoutRestoredOrdinateDimensions()
+{
+    m_restoreOrdinateLayoutPending = false;
+
+    auto* page = getDrawPage();
+    App::Document* doc = page ? page->getDocument() : nullptr;
+    if (!page || !doc || doc->testStatus(App::Document::Status::Restoring)) {
+        return;
+    }
+
+    std::vector<TechDraw::DrawViewPart*> ordinateViews;
+    for (auto* obj : doc->getObjects()) {
+        auto* dim = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(obj);
+        if (!dim || dim->findParentPage() != page) {
+            continue;
+        }
+        auto* view = dim->getViewPart();
+        if (!view) {
+            continue;
+        }
+        if (std::find(ordinateViews.begin(), ordinateViews.end(), view) == ordinateViews.end()) {
+            ordinateViews.push_back(view);
+        }
+    }
+    if (ordinateViews.empty()) {
+        return;
+    }
+
+    auto& selection = Gui::Selection();
+    selection.clearSelection();
+    for (auto* view : ordinateViews) {
+        if (!view || !view->isAttachedToDocument()) {
+            continue;
+        }
+        selection.clearSelection();
+        selection.addSelection(doc->getName(), view->getNameInDocument());
+        Gui::Application::Instance->commandManager().runCommandByName("TechDraw_OrdinateAutoLayout");
+    }
+    selection.clearSelection();
 }
 
 TechDraw::DrawPage* ViewProviderPage::getDrawPage() const
