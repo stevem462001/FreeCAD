@@ -90,8 +90,11 @@ void DlgPrefsTechDrawDimensionsImp::saveSettings()
     ui->plsbOrdJogStubLength->onSave();
     ui->cbOrdJogStubUsePercent->onSave();
     ui->pdsbOrdJogStubPercent->onSave();
+    ui->cbOrdReflowMode->onSave();
+    ui->cbOrdAllowOriginNegativeOffset->onSave();
     ui->cbOrdLockFirstOffset->onSave();
     ui->cbOrdLockSameXY->onSave();
+    ui->cbOrdShowApparentCornerGuides->onSave();
 
     enum
     {
@@ -189,8 +192,11 @@ void DlgPrefsTechDrawDimensionsImp::loadSettings()
     ui->cbOrdJogStubUsePercent->onRestore();
     ui->pdsbOrdJogStubPercent->onRestore();
     ui->pdsbOrdJogStubPercent->setEnabled(ui->cbOrdJogStubUsePercent->isChecked());
+    ui->cbOrdReflowMode->onRestore();
+    ui->cbOrdAllowOriginNegativeOffset->onRestore();
     ui->cbOrdLockFirstOffset->onRestore();
     ui->cbOrdLockSameXY->onRestore();
+    ui->cbOrdShowApparentCornerGuides->onRestore();
 
 
     // Dimensioning constraints mode
@@ -268,8 +274,11 @@ void DlgPrefsTechDrawDimensionsImp::resetSettingsToDefaults()
     hGrp->RemoveFloat("LeaderStartGap");
     hGrp->RemoveFloat("TextOffset");
     hGrp->RemoveFloat("TextClearance");
+    hGrp->RemoveInt("ReflowMode");
+    hGrp->RemoveBool("AllowOriginNegativeOffset");
     hGrp->RemoveBool("LockFirstOffset");
     hGrp->RemoveBool("LockSameXY");
+    hGrp->RemoveBool("ShowApparentCornerGuides");
 
     // finally reset all the parameters associated to Gui::Pref* widgets
     PreferencePage::resetSettingsToDefaults();

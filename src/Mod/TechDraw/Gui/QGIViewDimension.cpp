@@ -21,24 +21,34 @@
  ***************************************************************************/
 
 # include <algorithm>
+# include <array>
 # include <cmath>
+# include <cstdlib>
 # include <limits>
+# include <sstream>
+# include <vector>
 
 # include <QApplication>
-# include <QGraphicsRectItem>
 # include <QGraphicsScene>
 # include <QGraphicsSceneMouseEvent>
+# include <QGraphicsSceneHoverEvent>
+# include <QGraphicsPathItem>
+# include <QLineF>
 # include <QPaintDevice>
 # include <QPainter>
 # include <QPainterPath>
+# include <QPen>
 # include <QSvgGenerator>
 
 #include <App/Application.h>
+#include <App/Document.h>
 #include <Base/Console.h>
 #include <Base/Parameter.h>
 #include <Base/Tools.h>
 #include <Base/UnitsApi.h>
 #include <Gui/Command.h>
+#include <Gui/Selection/Selection.h>
+#include <Mod/TechDraw/App/CosmeticVertex.h>
 #include <Mod/TechDraw/App/DrawUtil.h>
 #include <Mod/TechDraw/App/DrawViewDimension.h>
 #include <Mod/TechDraw/App/DrawViewOrdinateDimension.h>
@@ -155,13 +165,144 @@ static double ordinateJogStubPercent()
     return std::clamp(ordinatePrefFloatCompat("JogStubPercent", 15.0), 0.0, 45.0);
 }
 
+static bool ordinateHasDatumTarget(const TechDraw::DrawViewOrdinateDimension* dim)
+{
+    if (!dim) {
+        return false;
+    }
+    return dim->OriginReference.getValue() == dim->TargetReference.getValue()
+        && dim->OriginReference.getSubValues() == dim->TargetReference.getSubValues();
+}
 
-QGIViewDimension::QGIViewDimension() : dvDimension(nullptr), hasHover(false), m_lineWidth(0.0)
+static bool tryResolveOrdinateVertexPoint(TechDraw::DrawViewPart* view,
+                                          const std::string& subName,
+                                          Base::Vector3d& outPoint)
+{
+    if (!view || subName.empty()) {
+        return false;
+    }
+    if (DrawUtil::getGeomTypeFromName(subName) != "Vertex") {
+        return false;
+    }
+    const int idx = DrawUtil::getIndexFromName(subName);
+    auto vertex = view->getProjVertexByIndex(idx);
+    if (!vertex) {
+        return false;
+    }
+    outPoint = vertex->point();
+    return true;
+}
+
+static bool ordinateHasDatumTargetByPoint(const TechDraw::DrawViewOrdinateDimension* dim)
+{
+    if (!dim) {
+        return false;
+    }
+    auto* originView = dynamic_cast<TechDraw::DrawViewPart*>(dim->OriginReference.getValue());
+    auto* targetView = dynamic_cast<TechDraw::DrawViewPart*>(dim->TargetReference.getValue());
+    const auto& originSubs = dim->OriginReference.getSubValues();
+    const auto& targetSubs = dim->TargetReference.getSubValues();
+    if (!originView || !targetView || originView != targetView || originSubs.empty() || targetSubs.empty()) {
+        return false;
+    }
+
+    Base::Vector3d originPoint;
+    Base::Vector3d targetPoint;
+    if (!tryResolveOrdinateVertexPoint(originView, originSubs.front(), originPoint)) {
+        return ordinateHasDatumTarget(dim);
+    }
+    if (!tryResolveOrdinateVertexPoint(targetView, targetSubs.front(), targetPoint)) {
+        return ordinateHasDatumTarget(dim);
+    }
+    return (originPoint - targetPoint).Length() <= 1.0e-4;
+}
+
+static const TechDraw::DrawViewOrdinateDimension*
+ordinateOriginMarkerOwnerForSet(const TechDraw::DrawViewOrdinateDimension* candidate)
+{
+    if (!candidate) {
+        return nullptr;
+    }
+
+    auto* doc = candidate->getDocument();
+    auto* originObj = dynamic_cast<TechDraw::DrawViewPart*>(candidate->OriginReference.getValue());
+    const auto& originSubs = candidate->OriginReference.getSubValues();
+    if (!doc || !originObj || originSubs.empty()) {
+        return nullptr;
+    }
+
+    Base::Vector3d candidateOrigin;
+    const bool haveCandidateOrigin = tryResolveOrdinateVertexPoint(originObj,
+                                                                    originSubs.front(),
+                                                                    candidateOrigin);
+
+    const TechDraw::DrawViewOrdinateDimension* firstMatch = nullptr;
+    for (auto* obj : doc->getObjects()) {
+        auto* ord = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(obj);
+        if (!ord) {
+            continue;
+        }
+        auto* ordOriginView = dynamic_cast<TechDraw::DrawViewPart*>(ord->OriginReference.getValue());
+        const auto& ordOriginSubs = ord->OriginReference.getSubValues();
+        if (!ordOriginView || ordOriginView != originObj || ordOriginSubs.empty()) {
+            continue;
+        }
+        if (haveCandidateOrigin) {
+            Base::Vector3d ordOriginPoint;
+            if (!tryResolveOrdinateVertexPoint(ordOriginView, ordOriginSubs.front(), ordOriginPoint)) {
+                continue;
+            }
+            if ((ordOriginPoint - candidateOrigin).Length() > 1.0e-4) {
+                continue;
+            }
+        }
+        else if (ordOriginSubs.front() != originSubs.front()) {
+            // Fallback for non-projected/cosmetic origins: match by exact origin subname.
+            continue;
+        }
+
+        // Prefer a true datum reference (target point == origin point) if one exists.
+        if (ordinateHasDatumTargetByPoint(ord)) {
+            return ord;
+        }
+        if (!firstMatch) {
+            firstMatch = ord;
+        }
+    }
+
+    if (firstMatch) {
+        return firstMatch;
+    }
+
+    // Final fallback: always keep one owner so the marker is drawable/selectable.
+    return candidate;
+}
+
+static bool ordinateOwnsOriginMarker(const TechDraw::DrawViewOrdinateDimension* candidate)
+{
+    return ordinateOriginMarkerOwnerForSet(candidate) == candidate;
+}
+
+
+QGIViewDimension::QGIViewDimension()
+    : dvDimension(nullptr)
+    , hasHover(false)
+    , originMarkerOverlay(nullptr)
+    , m_lineWidth(0.0)
+    , m_originMarkerVisible(false)
+    , m_originMarkerCenter(0.0, 0.0)
+    , m_originMarkerHitPath()
+    , m_originMarkerHitInnerRadius(0.0)
+    , m_originMarkerHitOuterRadius(0.0)
+    , m_originMarkerHovered(false)
+    , m_originMarkerDocName()
+    , m_originMarkerObjectName()
+    , m_originMarkerSubName()
 {
     setHandlesChildEvents(false);
     setFlag(QGraphicsItem::ItemIsMovable, false);
     setFlag(QGraphicsItem::ItemIsSelectable, false);
-    setAcceptHoverEvents(false);
+    setAcceptHoverEvents(true);
     setCacheMode(QGraphicsItem::NoCache);
 
     datumLabel = new QGIDatumLabel();
@@ -171,6 +312,18 @@ QGIViewDimension::QGIViewDimension() : dvDimension(nullptr), hasHover(false), m_
 
     dimLines = new QGIDimLines();
     addToGroup(dimLines);
+
+    originMarkerOverlay = new QGraphicsPathItem();
+    addToGroup(originMarkerOverlay);
+    originMarkerOverlay->setBrush(Qt::NoBrush);
+    originMarkerOverlay->setPen(QPen(prefNormalColor(), std::max(1.0, m_lineWidth)));
+    originMarkerOverlay->setAcceptedMouseButtons(Qt::NoButton);
+    originMarkerOverlay->setAcceptHoverEvents(false);
+    originMarkerOverlay->setFlag(QGraphicsItem::ItemIsSelectable, false);
+    // Keep overlay visually active but fully transparent to pointer routing so
+    // parent hit/hover logic owns datum marker interaction.
+    originMarkerOverlay->setEnabled(false);
+    originMarkerOverlay->hide();
 
     aHead1 = new QGIArrow();
     addToGroup(aHead1);
@@ -182,6 +335,7 @@ QGIViewDimension::QGIViewDimension() : dvDimension(nullptr), hasHover(false), m_
     aHead1->setZValue(ZVALUE::DIMENSION);
     aHead2->setZValue(ZVALUE::DIMENSION);
     dimLines->setZValue(ZVALUE::DIMENSION);
+    originMarkerOverlay->setZValue(ZVALUE::DIMENSION);
     dimLines->setStyle(Qt::SolidLine);
 
     // connecting the needed slots and signals
@@ -288,9 +442,84 @@ void QGIViewDimension::setNormalColorAll()
 
 //QGIViewDimension does not behave the same as other QGIView derived classes
 //and so mouse events need to be ignored.  Only the QGIDatumLabel mouse events are relevant.
+bool QGIViewDimension::isInOriginMarkerHitZoneScene(const QPointF& scenePoint) const
+{
+    if (!m_originMarkerVisible) {
+        return false;
+    }
+    const QPointF localPoint = mapFromScene(scenePoint);
+    if (m_originMarkerHitOuterRadius > 1.0e-6) {
+        const double dx = localPoint.x() - m_originMarkerCenter.x();
+        const double dy = localPoint.y() - m_originMarkerCenter.y();
+        const double radiusSq = dx * dx + dy * dy;
+        const double outerSq = m_originMarkerHitOuterRadius * m_originMarkerHitOuterRadius;
+        const double inner = std::max(0.0, m_originMarkerHitInnerRadius);
+        const double innerSq = inner * inner;
+        return radiusSq <= outerSq + 1.0e-6 && radiusSq + 1.0e-6 >= innerSq;
+    }
+    if (m_originMarkerHitPath.isEmpty()) {
+        return false;
+    }
+    return m_originMarkerHitPath.contains(localPoint);
+}
+
+QPainterPath QGIViewDimension::shape() const
+{
+    QPainterPath fullShape = QGraphicsItemGroup::shape();
+    if (m_originMarkerVisible && m_originMarkerHitOuterRadius > 1.0e-6) {
+        QPainterPath markerProbe;
+        markerProbe.addEllipse(m_originMarkerCenter,
+                               m_originMarkerHitOuterRadius,
+                               m_originMarkerHitOuterRadius);
+        fullShape.addPath(markerProbe);
+        // Hover events are dispatched only when the item shape is entered.
+        // Include the marker's full square envelope so marker hover checks run
+        // consistently around the entire glyph area at all zoom levels.
+        QPainterPath markerEnvelope;
+        markerEnvelope.addRect(QRectF(m_originMarkerCenter.x() - m_originMarkerHitOuterRadius,
+                                      m_originMarkerCenter.y() - m_originMarkerHitOuterRadius,
+                                      m_originMarkerHitOuterRadius * 2.0,
+                                      m_originMarkerHitOuterRadius * 2.0));
+        fullShape.addPath(markerEnvelope);
+    }
+    if (m_originMarkerVisible && !m_originMarkerHitPath.isEmpty()) {
+        fullShape.addPath(m_originMarkerHitPath);
+    }
+    return fullShape;
+}
+
+bool QGIViewDimension::contains(const QPointF& point) const
+{
+    if (m_originMarkerVisible && m_originMarkerHitOuterRadius > 1.0e-6) {
+        const double dx = point.x() - m_originMarkerCenter.x();
+        const double dy = point.y() - m_originMarkerCenter.y();
+        const double radiusSq = dx * dx + dy * dy;
+        const double outerSq = m_originMarkerHitOuterRadius * m_originMarkerHitOuterRadius;
+        if (radiusSq <= outerSq + 1.0e-6) {
+            return true;
+        }
+    }
+    if (isInOriginMarkerHitZoneScene(mapToScene(point))) {
+        return true;
+    }
+    return QGraphicsItemGroup::contains(point);
+}
+
 void QGIViewDimension::mousePressEvent(QGraphicsSceneMouseEvent* event)
 {
-    //    Base::Console().message("QGIVD::mousePressEvent() - %s\n", getViewName());
+    if (event && event->button() == Qt::LeftButton && m_originMarkerVisible
+        && isInOriginMarkerHitZoneScene(event->scenePos())) {
+        if (!m_originMarkerDocName.empty() && !m_originMarkerObjectName.empty()
+            && !m_originMarkerSubName.empty()) {
+            Gui::Selection().clearSelection();
+            Gui::Selection().addSelection(m_originMarkerDocName.c_str(),
+                                          m_originMarkerObjectName.c_str(),
+                                          m_originMarkerSubName.c_str());
+        }
+        event->accept();
+        return;
+    }
+
     QGraphicsItem::mousePressEvent(event);
 }
 
@@ -303,6 +532,44 @@ void QGIViewDimension::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
 {
     //    Base::Console().message("QGIVDim::mouseReleaseEvent() - %s\n", getViewName());
     QGraphicsItem::mouseReleaseEvent(event);
+}
+
+void QGIViewDimension::hoverEnterEvent(QGraphicsSceneHoverEvent* event)
+{
+    hoverMoveEvent(event);
+}
+
+void QGIViewDimension::hoverMoveEvent(QGraphicsSceneHoverEvent* event)
+{
+    bool markerHovered = false;
+    if (event && m_originMarkerVisible) {
+        markerHovered = isInOriginMarkerHitZoneScene(event->scenePos());
+    }
+
+    if (markerHovered != m_originMarkerHovered) {
+        m_originMarkerHovered = markerHovered;
+        updateOriginMarkerOverlayStyle();
+        update();
+        if (parentItem()) {
+            parentItem()->update();
+        }
+    }
+
+    QGraphicsItem::hoverMoveEvent(event);
+}
+
+void QGIViewDimension::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
+{
+    if (m_originMarkerHovered) {
+        m_originMarkerHovered = false;
+        updateOriginMarkerOverlayStyle();
+        update();
+        if (parentItem()) {
+            parentItem()->update();
+        }
+    }
+
+    QGraphicsItem::hoverLeaveEvent(event);
 }
 
 void QGIViewDimension::updateView(bool update)
@@ -409,6 +676,20 @@ QString QGIViewDimension::getLabelText()
 void QGIViewDimension::draw()
 {
     prepareGeometryChange();
+    if (originMarkerOverlay) {
+        originMarkerOverlay->setPath(QPainterPath());
+        originMarkerOverlay->hide();
+    }
+    m_originMarkerVisible = false;
+    m_originMarkerCenter = QPointF(0.0, 0.0);
+    m_originMarkerHitPath = QPainterPath();
+    m_originMarkerHitInnerRadius = 0.0;
+    m_originMarkerHitOuterRadius = 0.0;
+    m_originMarkerHovered = false;
+    m_originMarkerDocName.clear();
+    m_originMarkerObjectName.clear();
+    m_originMarkerSubName.clear();
+
     if (!isVisible()) {
         return;
     }
@@ -1877,8 +2158,12 @@ void QGIViewDimension::drawDistance(TechDraw::DrawViewDimension* dimension,
 
     if (auto* ordinateDim = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(dimension)) {
         QPainterPath ordinatePath;
+        QPainterPath originMarkerPath;
         Base::Vector2d originPoint = fromQtApp(linePoints.first());
         Base::Vector2d targetPoint = fromQtApp(linePoints.second());
+        // Use linear reference points from the executed dimension model.
+        // This keeps renderer geometry consistent with the same source used for
+        // measured value generation and avoids mixed-space vertex overrides.
         auto refreshOrdinateLabelRect = [&]() {
             labelRectangle =
                 Base::BoundBox2d(fromQtGui(mapRectFromItem(datumLabel, datumLabel->tightBoundingRect())));
@@ -1886,182 +2171,237 @@ void QGIViewDimension::drawDistance(TechDraw::DrawViewDimension* dimension,
         };
         Base::Vector2d labelCenter = refreshOrdinateLabelRect();
         const double leaderGap = ordinateLeaderStartGap(viewProvider);
-        Base::BoundBox3d viewBounds;
-        const bool haveViewBounds = ordinateDim->getViewPart()
-            && ((viewBounds = ordinateDim->getViewPart()->getBoundingBox()), viewBounds.IsValid());
-        const double boundsMinY = haveViewBounds ? -viewBounds.MaxY : 0.0;
-        const double boundsMaxY = haveViewBounds ? -viewBounds.MinY : 0.0;
-        Base::Vector2d renderedLeaderDir(1.0, 0.0);
-        double baselineForRotation = 0.0;
         const double jogStubLen = ordinateJogStubLength();
         const bool jogStubUsePercent = ordinateJogStubUsePercent();
         const double jogStubPercent = ordinateJogStubPercent();
+        auto drawOrdinateLeaderPath = [&](const Base::Vector2d& startPoint,
+                                          const Base::Vector2d& endPoint,
+                                          const Base::Vector2d& leaderDir,
+                                          bool needsBoundaryJog,
+                                          bool mainVertical) {
+            const bool acrossChanged = mainVertical
+                ? (std::abs(endPoint.x - startPoint.x) > 1.0e-6)
+                : (std::abs(endPoint.y - startPoint.y) > 1.0e-6);
+            const bool jogNeeded = needsBoundaryJog
+                && leaderDir.Length() > 1.0e-9
+                && ((endPoint - startPoint).Length() > 1.0e-6)
+                && acrossChanged;
+
+            if (!jogNeeded) {
+                ordinatePath.moveTo(toQtGui(startPoint));
+                ordinatePath.lineTo(toQtGui(endPoint));
+                return;
+            }
+
+            Base::Vector2d mainUnit = leaderDir;
+            mainUnit.Normalize();
+            const double alongSpan = std::abs((endPoint - startPoint) * mainUnit);
+            const double stubRaw = jogStubUsePercent
+                ? alongSpan * (jogStubPercent / 100.0)
+                : jogStubLen;
+            const double preferredStub = std::max(0.0, stubRaw);
+            // Keep the requested stub size whenever geometry allows it.
+            const double maxFeasibleStub = std::max(0.0, (alongSpan - 1.0e-6) * 0.5);
+            const double stub = std::min(preferredStub, maxFeasibleStub);
+            const Base::Vector2d startStubEnd = (stub > 1.0e-6) ? (startPoint + mainUnit * stub) : startPoint;
+            const Base::Vector2d endStubStart = (stub > 1.0e-6) ? (endPoint - mainUnit * stub) : endPoint;
+
+            ordinatePath.moveTo(toQtGui(startPoint));
+            if ((startStubEnd - startPoint).Length() > 1.0e-6) {
+                ordinatePath.lineTo(toQtGui(startStubEnd));
+            }
+            if ((endStubStart - startStubEnd).Length() > 1.0e-6) {
+                ordinatePath.lineTo(toQtGui(endStubStart));
+            }
+            if ((endPoint - endStubStart).Length() > 1.0e-6) {
+                ordinatePath.lineTo(toQtGui(endPoint));
+            }
+        };
 
         Base::Vector2d arrowPositions[2];
         double arrowAngles[2];
         bool flipArrows = viewProvider->FlipArrowheads.getValue();
 
-        if (ordinateDim->Axis.getValue() == 0) {  // X ordinate: project vertically to shared Y baseline.
-            // Baseline is driven by origin - baseline offset, not by label Y.
-            double baselineY = originPoint.y - ordinateDim->BaselineOffset.getValue();
-            Base::Vector2d baselinePoint(targetPoint.x, baselineY);
-            baselineForRotation = baselineY;
-            Base::Vector2d leaderDir = baselinePoint - targetPoint;
-            Base::Vector2d startPoint = targetPoint;
-            const double minVisibleLen = std::max(2.0, leaderGap);
-            if (leaderDir.Length() > 1.0e-9) {
-                const Base::Vector2d unit = leaderDir.Normalize();
-                const int dirY = (leaderDir.y >= 0.0) ? 1 : -1;
-                if (haveViewBounds) {
-                    const double perimeterY = (dirY > 0) ? boundsMaxY : boundsMinY;
-                    startPoint = Base::Vector2d(targetPoint.x, perimeterY + static_cast<double>(dirY) * leaderGap);
-                    if (dirY > 0 && startPoint.y > baselinePoint.y) {
-                        startPoint.y = baselinePoint.y;
-                    }
-                    if (dirY < 0 && startPoint.y < baselinePoint.y) {
-                        startPoint.y = baselinePoint.y;
-                    }
-                }
-                else if (leaderGap > 0.0) {
-                    startPoint = targetPoint + unit * std::min(leaderGap, leaderDir.Length());
-                }
-                if ((baselinePoint - startPoint).Length() < minVisibleLen) {
-                    startPoint = baselinePoint - unit * minVisibleLen;
-                }
-            }
-            else {
-                const int dirY = (baselineY >= originPoint.y) ? 1 : -1;
-                startPoint = baselinePoint - Base::Vector2d(0.0, static_cast<double>(dirY) * minVisibleLen);
-                leaderDir = baselinePoint - startPoint;
-            }
-            renderedLeaderDir = leaderDir;
+        const bool axisY = ordinateDim->Axis.getValue() == 1;  // true => horizontal leader, false => vertical leader
+        auto makePoint = [&](double along, double across) {
+            return axisY ? Base::Vector2d(along, across) : Base::Vector2d(across, along);
+        };
+        auto getAlong = [&](const Base::Vector2d& p) { return axisY ? p.x : p.y; };
+        auto getAcross = [&](const Base::Vector2d& p) { return axisY ? p.y : p.x; };
 
-            datumLabel->setRotation(labelCenter.y >= baselineForRotation ? 90.0 : -90.0);
-            labelCenter = refreshOrdinateLabelRect();
-            const int side = (leaderDir.y >= 0.0) ? 1 : -1;
-            const double halfToward = labelRectangle.Height() * 0.5;
-            // Anchor leader endpoint to the label edge toward the leader direction.
-            Base::Vector2d endPoint(labelCenter.x,
-                                    labelCenter.y - static_cast<double>(side) * halfToward);
-            const bool needsBoundaryJog = std::abs(ordinateDim->StackIndex.getValue()) > 0;
-            const double towardLabel = (endPoint - startPoint) * leaderDir;
-            const bool jogNeeded = needsBoundaryJog && towardLabel > 1.0e-6
-                && std::abs(endPoint.x - startPoint.x) > 1.0e-6;
-            if (!jogNeeded || jogStubLen <= 1.0e-6 || leaderDir.Length() <= 1.0e-9) {
-                ordinatePath.moveTo(toQtGui(startPoint));
-                ordinatePath.lineTo(toQtGui(endPoint));
-            }
-            else {
-                const Base::Vector2d mainUnit = leaderDir.Normalize();
-                const double alongSpan = std::abs((endPoint - startPoint) * mainUnit);
-                const double stubRaw = jogStubUsePercent
-                    ? alongSpan * (jogStubPercent / 100.0)
-                    : jogStubLen;
-                const double stub = std::min(stubRaw, std::max(0.0, alongSpan * 0.45));
-                if (stub <= 1.0e-6 || alongSpan <= (2.0 * stub + 1.0e-6)) {
-                    ordinatePath.moveTo(toQtGui(startPoint));
-                    ordinatePath.lineTo(toQtGui(endPoint));
-                }
-                else {
-                    const Base::Vector2d startStubEnd = startPoint + mainUnit * stub;
-                    const Base::Vector2d endStubStart = endPoint - mainUnit * stub;
-                    ordinatePath.moveTo(toQtGui(startPoint));
-                    ordinatePath.lineTo(toQtGui(startStubEnd));
-                    ordinatePath.lineTo(toQtGui(endStubStart));
-                    ordinatePath.lineTo(toQtGui(endPoint));
-                }
-            }
-            arrowPositions[0] = startPoint;
-            arrowPositions[1] = originPoint;
-            arrowAngles[0] = leaderDir.Angle();
-            arrowAngles[1] = arrowAngles[0] + std::numbers::pi;
+        // Keep one shared baseline solver, but adapt coordinates for renderer space:
+        // fromQtApp() flips Y, so convert to app-space before solving, then convert back.
+        const Base::Vector3d originApp(originPoint.x, -originPoint.y, 0.0);
+        double baselineAlong = 0.0;
+        if (axisY) {
+            baselineAlong = TechDraw::DrawViewOrdinateDimension::baselineFromOriginOffset(
+                1, originApp, ordinateDim->BaselineOffset.getValue());
         }
-        else {  // Y ordinate: project horizontally to shared X baseline.
-            // Baseline is driven by origin + baseline offset, not by label X.
-            double baselineX = originPoint.x + ordinateDim->BaselineOffset.getValue();
-            Base::Vector2d baselinePoint(baselineX, targetPoint.y);
-            baselineForRotation = baselineX;
-            Base::Vector2d leaderDir = baselinePoint - targetPoint;
-            Base::Vector2d startPoint = targetPoint;
-            const double minVisibleLen = std::max(2.0, leaderGap);
-            if (leaderDir.Length() > 1.0e-9) {
-                const Base::Vector2d unit = leaderDir.Normalize();
-                const int dirX = (leaderDir.x >= 0.0) ? 1 : -1;
-                if (haveViewBounds) {
-                    const double perimeterX = (dirX > 0) ? viewBounds.MaxX : viewBounds.MinX;
-                    startPoint = Base::Vector2d(perimeterX + static_cast<double>(dirX) * leaderGap, targetPoint.y);
-                    if (dirX > 0 && startPoint.x > baselinePoint.x) {
-                        startPoint.x = baselinePoint.x;
-                    }
-                    if (dirX < 0 && startPoint.x < baselinePoint.x) {
-                        startPoint.x = baselinePoint.x;
-                    }
-                }
-                else if (leaderGap > 0.0) {
-                    startPoint = targetPoint + unit * std::min(leaderGap, leaderDir.Length());
-                }
-                if ((baselinePoint - startPoint).Length() < minVisibleLen) {
-                    startPoint = baselinePoint - unit * minVisibleLen;
-                }
-            }
-            else {
-                const int dirX = (baselineX >= originPoint.x) ? 1 : -1;
-                startPoint = baselinePoint - Base::Vector2d(static_cast<double>(dirX) * minVisibleLen, 0.0);
-                leaderDir = baselinePoint - startPoint;
-            }
-            renderedLeaderDir = leaderDir;
+        else {
+            const double baselineApp = TechDraw::DrawViewOrdinateDimension::baselineFromOriginOffset(
+                0, originApp, ordinateDim->BaselineOffset.getValue());
+            baselineAlong = -baselineApp;
+        }
+        const double targetAlong = getAlong(targetPoint);
+        const double targetAcross = getAcross(targetPoint);
+        Base::Vector2d baselinePoint = makePoint(baselineAlong, targetAcross);
+        Base::Vector2d leaderDir = baselinePoint - targetPoint;
+        Base::Vector2d startPoint = targetPoint;
+        const double minVisibleLen = std::max(2.0, leaderGap);
+        Base::BoundBox3d viewBounds;
+        const bool haveViewBounds = ordinateDim->getViewPart()
+            && ((viewBounds = ordinateDim->getViewPart()->getBoundingBox()), viewBounds.IsValid());
+        const double boundMinAlong = haveViewBounds ? (axisY ? viewBounds.MinX : -viewBounds.MaxY) : 0.0;
+        const double boundMaxAlong = haveViewBounds ? (axisY ? viewBounds.MaxX : -viewBounds.MinY) : 0.0;
 
-            datumLabel->setRotation(0.0);
-            labelCenter = refreshOrdinateLabelRect();
-            const int side = (leaderDir.x >= 0.0) ? 1 : -1;
-            const double halfToward = labelRectangle.Width() * 0.5;
-            // Anchor leader endpoint to the label edge toward the leader direction.
-            Base::Vector2d endPoint(labelCenter.x - static_cast<double>(side) * halfToward,
-                                    labelCenter.y);
-            const bool needsBoundaryJog = std::abs(ordinateDim->StackIndex.getValue()) > 0;
-            const double towardLabel = (endPoint - startPoint) * leaderDir;
-            const bool jogNeeded = needsBoundaryJog && towardLabel > 1.0e-6
-                && std::abs(endPoint.y - startPoint.y) > 1.0e-6;
-            if (!jogNeeded || jogStubLen <= 1.0e-6 || leaderDir.Length() <= 1.0e-9) {
-                ordinatePath.moveTo(toQtGui(startPoint));
-                ordinatePath.lineTo(toQtGui(endPoint));
-            }
-            else {
-                const Base::Vector2d mainUnit = leaderDir.Normalize();
-                const double alongSpan = std::abs((endPoint - startPoint) * mainUnit);
-                const double stubRaw = jogStubUsePercent
-                    ? alongSpan * (jogStubPercent / 100.0)
-                    : jogStubLen;
-                const double stub = std::min(stubRaw, std::max(0.0, alongSpan * 0.45));
-                if (stub <= 1.0e-6 || alongSpan <= (2.0 * stub + 1.0e-6)) {
-                    ordinatePath.moveTo(toQtGui(startPoint));
-                    ordinatePath.lineTo(toQtGui(endPoint));
+        int sideSign = ((baselineAlong - targetAlong) >= 0.0) ? 1 : -1;
+        if (std::abs(baselineAlong - targetAlong) <= 1.0e-9) {
+            sideSign = (baselineAlong >= (axisY ? originPoint.x : originPoint.y)) ? 1 : -1;
+        }
+
+        datumLabel->setRotation(axisY ? 0.0 : (sideSign > 0 ? 90.0 : -90.0));
+        labelCenter = refreshOrdinateLabelRect();
+
+        if (leaderDir.Length() > 1.0e-9) {
+            Base::Vector2d unit = leaderDir;
+            unit.Normalize();
+            const int dirAlong = (getAlong(leaderDir) >= 0.0) ? 1 : -1;
+
+            // Keep leader start anchored to the outer view boundary when available.
+            if (haveViewBounds) {
+                const double perimeterAlong =
+                    (dirAlong > 0) ? boundMaxAlong : boundMinAlong;
+                startPoint = makePoint(perimeterAlong + static_cast<double>(dirAlong) * leaderGap,
+                                       targetAcross);
+                const double startAlong = getAlong(startPoint);
+                if (dirAlong > 0 && startAlong > baselineAlong) {
+                    startPoint = makePoint(baselineAlong, targetAcross);
                 }
-                else {
-                    const Base::Vector2d startStubEnd = startPoint + mainUnit * stub;
-                    const Base::Vector2d endStubStart = endPoint - mainUnit * stub;
-                    ordinatePath.moveTo(toQtGui(startPoint));
-                    ordinatePath.lineTo(toQtGui(startStubEnd));
-                    ordinatePath.lineTo(toQtGui(endStubStart));
-                    ordinatePath.lineTo(toQtGui(endPoint));
+                if (dirAlong < 0 && startAlong < baselineAlong) {
+                    startPoint = makePoint(baselineAlong, targetAcross);
                 }
             }
-            arrowPositions[0] = startPoint;
-            arrowPositions[1] = originPoint;
-            arrowAngles[0] = leaderDir.Angle();
-            arrowAngles[1] = arrowAngles[0] + std::numbers::pi;
+            else if (leaderGap > 0.0) {
+                startPoint = targetPoint + unit * std::min(leaderGap, leaderDir.Length());
+            }
+
+            if ((baselinePoint - startPoint).Length() < minVisibleLen) {
+                startPoint = baselinePoint - unit * minVisibleLen;
+            }
+        }
+        else {
+            const double startAlong =
+                baselineAlong - static_cast<double>(sideSign) * minVisibleLen;
+            startPoint = makePoint(startAlong, targetAcross);
+        }
+
+        const Base::Vector2d startToBaseline = baselinePoint - startPoint;
+        if (startToBaseline.Length() > 1.0e-9) {
+            leaderDir = startToBaseline;
+        }
+
+        labelCenter = refreshOrdinateLabelRect();
+        const double labelAlong = getAlong(labelCenter);
+        const double labelAcross = getAcross(labelCenter);
+        const int leaderSideSign = (getAlong(leaderDir) >= 0.0) ? 1 : -1;
+        const double fallbackHalfToward =
+            axisY ? (labelRectangle.Width() * 0.5) : (labelRectangle.Height() * 0.5);
+        double halfToward = fallbackHalfToward;
+        {
+            // Keep projection in the same local frame as labelCenter/getAlong().
+            const QRectF rectLocal = mapRectFromItem(datumLabel, datumLabel->tightBoundingRect());
+            const std::array<Base::Vector2d, 4> corners = {
+                Base::Vector2d(Rez::appX(rectLocal.topLeft().x()), -Rez::appX(rectLocal.topLeft().y())),
+                Base::Vector2d(Rez::appX(rectLocal.topRight().x()), -Rez::appX(rectLocal.topRight().y())),
+                Base::Vector2d(Rez::appX(rectLocal.bottomLeft().x()), -Rez::appX(rectLocal.bottomLeft().y())),
+                Base::Vector2d(Rez::appX(rectLocal.bottomRight().x()), -Rez::appX(rectLocal.bottomRight().y()))};
+            const double towardSign = static_cast<double>(-leaderSideSign);
+            double maxProj = 0.0;
+            for (const auto& corner : corners) {
+                const double cornerAlong = axisY ? corner.x : corner.y;
+                maxProj = std::max(maxProj, (cornerAlong - labelAlong) * towardSign);
+            }
+            halfToward = std::clamp(std::max(fallbackHalfToward, maxProj),
+                                    fallbackHalfToward,
+                                    fallbackHalfToward * 2.5);
+        }
+        const double endAlong = labelAlong - static_cast<double>(leaderSideSign) * halfToward;
+        Base::Vector2d endPoint = makePoint(endAlong, labelAcross);
+        const double acrossShiftFromTarget = std::abs(labelAcross - targetAcross);
+        const bool needsBoundaryJog = std::abs(ordinateDim->StackIndex.getValue()) > 0
+            || acrossShiftFromTarget > 1.0e-6;
+        if (std::getenv("TD_ORDINATE_DRAW_DEBUG")) {
+            Base::Console().message(
+                "[OrdDraw] %s axis=%d dimXY=(%.3f,%.3f) base=%.3f targetAlong=%.3f side=%d start=(%.3f,%.3f) end=(%.3f,%.3f) label=(%.3f,%.3f) off=%.3f stack=%d\n",
+                dimension->getNameInDocument(),
+                axisY ? 1 : 0,
+                dimension->X.getValue(),
+                dimension->Y.getValue(),
+                baselineAlong,
+                targetAlong,
+                sideSign,
+                startPoint.x,
+                startPoint.y,
+                endPoint.x,
+                endPoint.y,
+                labelCenter.x,
+                labelCenter.y,
+                ordinateDim->BaselineOffset.getValue(),
+                ordinateDim->StackIndex.getValue());
+        }
+        drawOrdinateLeaderPath(startPoint, endPoint, leaderDir, needsBoundaryJog, !axisY);
+        arrowPositions[0] = startPoint;
+        arrowPositions[1] = originPoint;
+        arrowAngles[0] = leaderDir.Angle();
+        arrowAngles[1] = arrowAngles[0] + std::numbers::pi;
+
+        const bool isOriginRef = ordinateDim->OriginReference.getValue() == ordinateDim->TargetReference.getValue()
+            && ordinateDim->OriginReference.getSubValues() == ordinateDim->TargetReference.getSubValues();
+        const bool showOriginMarker = ordinateOwnsOriginMarker(ordinateDim);
+
+        auto addOriginMarker = [&](const Base::Vector2d& p) {
+            const double markerBaseApp = std::max({0.9,
+                                                   viewProvider->Fontsize.getValue() * 0.35,
+                                                   viewProvider->LineWidth.getValue() * 6.0});
+            const double glyphRadius = std::max(4.0, Rez::guiX(markerBaseApp));
+            const QPointF center = toQtGui(p);
+            originMarkerPath.addEllipse(center, glyphRadius * 1.45, glyphRadius * 1.45);
+            originMarkerPath.addEllipse(center, glyphRadius * 0.72, glyphRadius * 0.72);
+            const double crossHalf = glyphRadius * 1.95;
+            originMarkerPath.moveTo(center + QPointF(-crossHalf, 0.0));
+            originMarkerPath.lineTo(center + QPointF(crossHalf, 0.0));
+            originMarkerPath.moveTo(center + QPointF(0.0, -crossHalf));
+            originMarkerPath.lineTo(center + QPointF(0.0, crossHalf));
+
+            m_originMarkerVisible = true;
+            m_originMarkerCenter = center;
+            // Hit region is a circular disk centered on the glyph so hover/select
+            // behavior is symmetric around the full marker diameter.
+            const double circleRadius = glyphRadius * 1.45;
+            const double hitPadding = std::max(14.0, circleRadius);
+            const double outer = circleRadius + hitPadding;
+            m_originMarkerHitPath = QPainterPath();
+            m_originMarkerHitPath.addEllipse(m_originMarkerCenter, outer, outer);
+            m_originMarkerHitInnerRadius = 0.0;
+            m_originMarkerHitOuterRadius = outer;
+            auto* originObj = ordinateDim->OriginReference.getValue();
+            const auto& originSubs = ordinateDim->OriginReference.getSubValues();
+            auto* dimDoc = ordinateDim->getDocument();
+            if (originObj && dimDoc && !originSubs.empty()) {
+                m_originMarkerDocName = dimDoc->getName();
+                m_originMarkerObjectName = originObj->getNameInDocument();
+                m_originMarkerSubName = originSubs.front();
+            }
+        };
+
+        if (showOriginMarker) {
+            addOriginMarker(originPoint);
         }
 
         if (ordinateDim->ShowEndpointGlyph.getValue()) {
             // Preview-only endpoint glyphs: hidden on finalized dimensions.
-            const bool isOriginRef = ordinateDim->OriginReference.getValue() == ordinateDim->TargetReference.getValue()
-                && ordinateDim->OriginReference.getSubValues() == ordinateDim->TargetReference.getSubValues();
             constexpr double glyphSize = 1.0;
-            if (isOriginRef) {
-                ordinatePath.addEllipse(toQtGui(targetPoint), glyphSize * 1.6, glyphSize * 1.6);
-                ordinatePath.addEllipse(toQtGui(targetPoint), glyphSize * 0.8, glyphSize * 0.8);
-            }
-            else {
+            if (!isOriginRef) {
                 std::string targetSub;
                 const auto& targetSubs = ordinateDim->TargetReference.getSubValues();
                 if (!targetSubs.empty()) {
@@ -2085,16 +2425,14 @@ void QGIViewDimension::drawDistance(TechDraw::DrawViewDimension* dimension,
         }
 
         drawArrows(1, arrowPositions, arrowAngles, flipArrows);
-        const bool leaderVertical = std::abs(renderedLeaderDir.y) >= std::abs(renderedLeaderDir.x);
-        if (leaderVertical) {
-            const Base::Vector2d labelCenter = labelRectangle.GetCenter();
-            const bool aboveBaseline = labelCenter.y >= baselineForRotation;
-            datumLabel->setRotation(aboveBaseline ? 90.0 : -90.0);
-        }
-        else {
-            datumLabel->setRotation(0.0);
-        }
         dimLines->setPath(ordinatePath);
+        if (originMarkerOverlay && !originMarkerPath.isEmpty()) {
+            originMarkerOverlay->setBrush(Qt::NoBrush);
+            originMarkerOverlay->setPath(originMarkerPath);
+            updateOriginMarkerOverlayStyle();
+            originMarkerOverlay->show();
+        }
+
         return;
     }
 
@@ -2124,6 +2462,34 @@ void QGIViewDimension::drawDistance(TechDraw::DrawViewDimension* dimension,
         drawDistanceExecutive(fromQtApp(linePoints.extensionLineFirst()), fromQtApp(linePoints.extensionLineSecond()),
                               lineAngle, labelRectangle, standardStyle, renderExtent, flipArrows);
     }
+}
+
+void QGIViewDimension::updateOriginMarkerOverlayStyle() const
+{
+    if (!originMarkerOverlay || !m_originMarkerVisible || originMarkerOverlay->path().isEmpty()) {
+        return;
+    }
+
+    auto* ordinateDim = dynamic_cast<TechDraw::DrawViewOrdinateDimension*>(getViewObject());
+    auto* viewProvider = static_cast<ViewProviderDimension*>(getViewProvider(getViewObject()));
+    if (!ordinateDim || !viewProvider) {
+        return;
+    }
+
+    const bool armed = ordinateDim->HighlightOriginGlyph.getValue();
+    QColor markerColor = PreferencesGui::getAccessibleQColor(PreferencesGui::dimQColor());
+    Base::Color vpColor = viewProvider->Color.getValue();
+    vpColor = Preferences::getAccessibleColor(vpColor);
+    markerColor = vpColor.asValue<QColor>();
+    if (armed || m_originMarkerHovered) {
+        markerColor = PreferencesGui::getAccessibleQColor(PreferencesGui::selectQColor());
+    }
+
+    QPen markerPen(markerColor);
+    markerPen.setWidthF(std::max(1.0, Rez::guiX(std::max(0.01, viewProvider->LineWidth.getValue()))));
+    markerPen.setJoinStyle(Qt::RoundJoin);
+    markerPen.setCapStyle(Qt::RoundCap);
+    originMarkerOverlay->setPen(markerPen);
 }
 
 void QGIViewDimension::drawRadius(TechDraw::DrawViewDimension* dimension,
@@ -2701,6 +3067,21 @@ QRectF QGIViewDimension::boundingRect() const
     result = result.united(linesRect);
     result = result.united(aHead1Rect);
     result = result.united(aHead2Rect);
+    if (originMarkerOverlay) {
+        const QRectF markerRect =
+            mapFromItem(originMarkerOverlay, originMarkerOverlay->boundingRect()).boundingRect();
+        result = result.united(markerRect);
+    }
+    if (m_originMarkerVisible && m_originMarkerHitOuterRadius > 1.0e-6) {
+        const QRectF ringRect(m_originMarkerCenter.x() - m_originMarkerHitOuterRadius,
+                              m_originMarkerCenter.y() - m_originMarkerHitOuterRadius,
+                              m_originMarkerHitOuterRadius * 2.0,
+                              m_originMarkerHitOuterRadius * 2.0);
+        result = result.united(ringRect);
+    }
+    if (m_originMarkerVisible && !m_originMarkerHitPath.isEmpty()) {
+        result = result.united(m_originMarkerHitPath.controlPointRect());
+    }
     return result;
 }
 

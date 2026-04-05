@@ -30,7 +30,12 @@
 #include <QGraphicsItem>
 #include <QGraphicsItemGroup>
 #include <QGraphicsObject>
+#include <QGraphicsPathItem>
+#include <QGraphicsSceneHoverEvent>
+#include <QPainterPath>
 #include <QStyleOptionGraphicsItem>
+
+#include <string>
 
 #include <Base/Vector3D.h>
 
@@ -102,9 +107,14 @@ public Q_SLOTS:
     void updateDim();
 
 protected:
+    QPainterPath shape() const override;
+    bool contains(const QPointF& point) const override;
     void mousePressEvent( QGraphicsSceneMouseEvent * event) override;
     void mouseMoveEvent( QGraphicsSceneMouseEvent * event) override;
     void mouseReleaseEvent( QGraphicsSceneMouseEvent * event) override;
+    void hoverEnterEvent(QGraphicsSceneHoverEvent* event) override;
+    void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
+    void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
 
     static double getAnglePlacementFactor(double testAngle, double endAngle, double startRotation);
     static int compareAngleStraightness(double straightAngle, double leftAngle, double rightAngle,
@@ -190,8 +200,10 @@ protected:
 
     void arrowPositionsToFeature(const Base::Vector2d positions[]) const;
     void makeMarkC(double xPos, double yPos, QColor color = Qt::red) const;
+    void updateOriginMarkerOverlayStyle() const;
 
 private:
+    bool isInOriginMarkerHitZoneScene(const QPointF& scenePoint) const;
     static inline Base::Vector2d fromQtApp(const Base::Vector3d &vec3) { return {vec3.x, -vec3.y}; }
     static inline Base::BoundBox2d fromQtGui(const QRectF &rect)
                                        { return { Rez::appX(rect.left()), -Rez::appX(rect.top()),
@@ -217,9 +229,19 @@ private:
     bool hasHover;
     QGIDatumLabel* datumLabel;                                         //dimension text
     QGIDimLines* dimLines;                                       //dimension lines + extension lines
+    QGraphicsPathItem* originMarkerOverlay;
     QGIArrow* aHead1;
     QGIArrow* aHead2;
     double m_lineWidth;
+    mutable bool m_originMarkerVisible;
+    mutable QPointF m_originMarkerCenter;
+    mutable QPainterPath m_originMarkerHitPath;
+    mutable double m_originMarkerHitInnerRadius;
+    mutable double m_originMarkerHitOuterRadius;
+    mutable bool m_originMarkerHovered;
+    mutable std::string m_originMarkerDocName;
+    mutable std::string m_originMarkerObjectName;
+    mutable std::string m_originMarkerSubName;
 
     // needs Phase2 of autocorrect to be useful
     // QGCustomSvg* m_refFlag;

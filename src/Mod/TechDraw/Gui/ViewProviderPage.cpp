@@ -28,6 +28,7 @@
 # include <QPointer>
 # include <QTextStream>
 # include <QTimer>
+# include <cstdlib>
 
 #include <fastsignals/signal.h>
 #include <fastsignals/connection.h>
@@ -192,6 +193,13 @@ void ViewProviderPage::updateData(const App::Property* prop)
 void ViewProviderPage::finishRestoring()
 {
     Gui::ViewProviderDocumentObject::finishRestoring();
+
+    // Preserve authored ordinate placement on document load by default.
+    // Opt-in restore-time auto-layout remains available for migration/debug.
+    const char* restoreAutoLayout = std::getenv("TD_ORDINATE_RESTORE_AUTOLAYOUT");
+    if (!restoreAutoLayout || restoreAutoLayout[0] != '1' || restoreAutoLayout[1] != '\0') {
+        return;
+    }
 
     if (m_restoreOrdinateLayoutPending) {
         return;

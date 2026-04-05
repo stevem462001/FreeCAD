@@ -23,6 +23,7 @@
 #ifndef TechDraw_DrawViewOrdinateDimension_h_
 #define TechDraw_DrawViewOrdinateDimension_h_
 
+#include <Base/Vector3D.h>
 #include <App/PropertyLinks.h>
 #include <Mod/TechDraw/TechDrawGlobal.h>
 
@@ -46,9 +47,16 @@ public:
     App::PropertyFloat StackSpacing;
     App::PropertyInteger StackIndex;
     App::PropertyBool ShowEndpointGlyph;
+    App::PropertyBool HighlightOriginGlyph;
 
     short mustExecute() const override;
     App::DocumentObjectExecReturn* execute() override;
+    static double baselineFromOriginOffset(int axis,
+                                           const Base::Vector3d& origin,
+                                           double offset);
+    static double offsetFromOriginToBaseline(int axis,
+                                             const Base::Vector3d& origin,
+                                             double baseline);
 
     RefType getRefType() const override
     {

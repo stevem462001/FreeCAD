@@ -55,16 +55,39 @@ DrawViewOrdinateDimension::DrawViewOrdinateDimension()
     ADD_PROPERTY_TYPE(StackSpacing, (6.0F), group, App::Prop_None, "Spacing between ordinate labels");
     ADD_PROPERTY_TYPE(StackIndex, (0), group, App::Prop_None, "Stack index in ordinate set");
     ADD_PROPERTY_TYPE(ShowEndpointGlyph, (false), group, App::Prop_None, "Show preview endpoint glyph");
+    ADD_PROPERTY_TYPE(HighlightOriginGlyph,
+                      (false),
+                      group,
+                      static_cast<App::PropertyType>(App::Prop_Hidden | App::Prop_Transient),
+                      "Highlight the origin glyph for move-origin interaction");
 
     Type.setValue("DistanceX");
     MeasureType.setValue("Projected");
+}
+
+double DrawViewOrdinateDimension::baselineFromOriginOffset(int axis,
+                                                           const Base::Vector3d& origin,
+                                                           double offset)
+{
+    // Canonical ordinate baseline mapping:
+    // axis 1 (Y ordinate) -> baseline X = origin.x + offset
+    // axis 0 (X ordinate) -> baseline Y = origin.y - offset
+    return (axis == 1) ? (origin.x + offset) : (origin.y - offset);
+}
+
+double DrawViewOrdinateDimension::offsetFromOriginToBaseline(int axis,
+                                                             const Base::Vector3d& origin,
+                                                             double baseline)
+{
+    // Inverse of baselineFromOriginOffset().
+    return (axis == 1) ? (baseline - origin.x) : (origin.y - baseline);
 }
 
 short DrawViewOrdinateDimension::mustExecute() const
 {
     if (OriginReference.isTouched() || TargetReference.isTouched() || Axis.isTouched()
         || BaselineOffset.isTouched() || StackSpacing.isTouched() || StackIndex.isTouched()
-        || ShowEndpointGlyph.isTouched()) {
+        || ShowEndpointGlyph.isTouched() || HighlightOriginGlyph.isTouched()) {
         return 1;
     }
 
