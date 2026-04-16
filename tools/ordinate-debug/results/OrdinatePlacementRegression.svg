@@ -1,0 +1,581 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<svg height="279.4mm" viewBox="0 0 4318 2794" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:cc="http://creativecommons.org/ns#" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" baseProfile="tiny" version="1.2" width="431.8mm" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:freecad="https://www.freecad.org/wiki/index.php?title=Svg_Namespace" xmlns:svg="http://www.w3.org/2000/svg">
+ <title>FreeCAD SVG Export</title>
+ <desc>Drawing page: Page exported from FreeCAD document: OrdinatePlacementRegression</desc>
+ <defs/>
+ <g id="Page" inkscape:label="TechDraw" inkscape:groupmode="layer">
+  <g transform="scale(10.000000, 10.000000)" id="TestTemplate.svg" style="stroke: none;">
+   <defs id="defs1"/>
+   <metadata id="metadata1058">
+    <rdf:RDF>
+     <cc:Work rdf:about="">
+      <dc:format>image/svg+xml</dc:format>
+      <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+     </cc:Work>
+    </rdf:RDF>
+   </metadata>
+   <rect id="rectOutline" height="254.47" y="12.466" stroke-width=".93245" stroke="#000" color="#000000" fill="none" width="406.87" x="12.466" stroke-linecap="round" fill-opacity=".99608">
+    <title id="title5119">OutLine</title>
+   </rect>
+   <rect id="rect3675" height="239.04" y="20.179" stroke-width=".95832" stroke="#000" color="#000000" fill="none" width="391.84" x="19.979" stroke-linecap="round"/>
+   <text transform="scale(.98357 1.0167)" id="text4599" y="207.14565" stroke-width="1px" word-spacing="0px" color="#000000" fill="#000000" letter-spacing="0px" font-weight="bold" x="14.345672" font-family="sans-serif" font-size="5.32px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan4601" y="207.14565" stroke-width="1px" x="14.345672" font-family="sans-serif" font-size="5.3215px" style="line-height:1.25">A</tspan>
+   </text>
+   <text transform="scale(.98357 1.0167)" id="text4603" y="71.695633" stroke-width="1px" word-spacing="0px" color="#000000" fill="#000000" letter-spacing="0px" font-weight="bold" x="14.319673" font-family="sans-serif" font-size="5.32px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan4605" y="71.695633" stroke-width="1px" x="14.319673" font-family="sans-serif" font-size="5.3215px" style="line-height:1.25">B</tspan>
+   </text>
+   <text transform="scale(.98357 1.0167)" id="text4607" y="207.14565" stroke-width="1px" word-spacing="0px" color="#000000" fill="#000000" letter-spacing="0px" font-weight="bold" x="420.47043" font-family="sans-serif" font-size="5.32px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan4609" y="207.14565" stroke-width="1px" x="420.47043" font-family="sans-serif" font-size="5.3215px" style="line-height:1.25">A</tspan>
+   </text>
+   <text transform="scale(.98357 1.0167)" id="text4611" y="71.695633" stroke-width="1px" word-spacing="0px" color="#000000" fill="#000000" letter-spacing="0px" font-weight="bold" x="420.44443" font-family="sans-serif" font-size="5.32px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan4613" y="71.695633" stroke-width="1px" x="420.44443" font-family="sans-serif" font-size="5.3215px" style="line-height:1.25">B</tspan>
+   </text>
+   <text transform="scale(.98357 1.0167)" id="text4615" y="260.23251" stroke-width="1px" word-spacing="0px" color="#000000" fill="#000000" letter-spacing="0px" font-weight="bold" x="323.05774" font-family="sans-serif" font-size="5.32px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan4617" y="260.23251" stroke-width="1px" x="323.05774" font-family="sans-serif" font-size="5.3215px" style="line-height:1.25">1</tspan>
+   </text>
+   <text transform="scale(.98357 1.0167)" id="text4619" y="260.26761" stroke-width="1px" word-spacing="0px" color="#000000" fill="#000000" letter-spacing="0px" font-weight="bold" x="106.29135" font-family="sans-serif" font-size="5.32px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan4621" y="260.26761" stroke-width="1px" x="106.29135" font-family="sans-serif" font-size="5.3215px" style="line-height:1.25">2</tspan>
+   </text>
+   <text transform="scale(.98357 1.0167)" id="text4623" y="18.159103" stroke-width="1px" word-spacing="0px" color="#000000" fill="#000000" letter-spacing="0px" font-weight="bold" x="322.51974" font-family="sans-serif" font-size="5.32px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan4625" y="18.159103" stroke-width="1px" x="322.51974" font-family="sans-serif" font-size="5.3215px" style="line-height:1.25">1</tspan>
+   </text>
+   <text transform="scale(.98357 1.0167)" id="text4627" y="18.194183" stroke-width="1px" word-spacing="0px" color="#000000" fill="#000000" letter-spacing="0px" font-weight="bold" x="105.75334" font-family="sans-serif" font-size="5.32px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan4629" y="18.194183" stroke-width="1px" x="105.75334" font-family="sans-serif" font-size="5.3215px" style="line-height:1.25">2</tspan>
+   </text>
+   <rect id="rect2985" height="48.074" y="210.95" stroke-width=".79825" stroke="#000" color="#000000" fill="none" width="146.66" x="264.98" stroke-linecap="round"/>
+   <rect id="rect3757" height="48.216" y="210.88" stroke-width=".65848" stroke="#000" color="#000000" fill="none" width="99.501" x="312.2" stroke-linecap="round"/>
+   <rect id="rect3767" height="11.518" y="210.87" stroke-width=".64498" stroke="#000" color="#000000" fill="none" width="99.514" x="312.19" stroke-linecap="round"/>
+   <rect id="rect3868" height="14.677" y="244.42" stroke-width=".64866" stroke="#000" color="#000000" fill="none" width="99.51" x="312.2" stroke-linecap="round"/>
+   <rect id="rect3870" height="9.4097" y="244.43" stroke-width=".64876" stroke="#000" color="#000000" fill="none" width="55.842" x="347.3" stroke-linecap="round"/>
+   <rect id="rect3872" height="14.687" y="244.42" stroke-width=".63869" stroke="#000" color="#000000" fill="none" width="8.3202" x="403.39" stroke-linecap="round"/>
+   <rect id="rect3763" height="5.5678" y="253.81" stroke-width=".50966" stroke="#000" color="#000000" fill="none" width="62.884" x="304.44" stroke-linecap="round"/>
+   <rect id="rect3866" height="5.6909" y="253.69" stroke-width=".38896" stroke="#000" color="#000000" fill="none" width="35.834" x="367.32" stroke-linecap="round"/>
+   <path id="path5183" stroke-width=".66519" stroke="#000" fill="none" d="m312.03 228.43h-47.003"/>
+   <path id="path5185" stroke-width=".26608" stroke="#000" fill="none" d="m297.7 228.58v9.0561"/>
+   <rect id="rect5966" height="5.4509" y="237.78" stroke-width=".62538" stroke="#000" color="#000000" fill="none" width="46.677" x="265.31" stroke-linecap="round"/>
+   <rect id="rect6005" height="5.4509" y="243" stroke-width=".62538" stroke="#000" color="#000000" fill="none" width="46.677" x="265.31" stroke-linecap="round"/>
+   <rect id="rect6007" height="5.4509" y="248.22" stroke-width=".62538" stroke="#000" color="#000000" fill="none" width="46.677" x="265.31" stroke-linecap="round"/>
+   <rect id="rect6009" height="5.4509" y="253.44" stroke-width=".62538" stroke="#000" color="#000000" fill="none" width="46.677" x="265.31" stroke-linecap="round"/>
+   <line id="line5117" stroke-width=".057764" stroke="#404040" x1="299.31" y1="233.08" y2="233.08" stroke-dashoffset="17.5" x2="310.15" stroke-dasharray="2.02174924, 0.28882132, 0.28882132, 0.28882132"/>
+   <line id="line5119" stroke-width=".057764" stroke="#404040" x1="307.44" y1="230" y2="236.16" stroke-dashoffset="17.5" x2="307.44" stroke-dasharray="2.02174924, 0.28882132, 0.28882132, 0.28882132"/>
+   <polygon transform="matrix(.054174 0 0 .061592 299.34 230.23)" id="polygon5123" stroke-width="2" stroke="#000" fill="none" points="10 10 90 30 90 70 10 90"/>
+   <ellipse id="circle5125" stroke-width=".11553" stroke="#000" rx="1.0835" fill="none" cx="307.46" ry="1.2318" cy="233.31"/>
+   <ellipse id="circle5127" stroke-width=".11553" stroke="#000" rx="2.167" fill="none" cx="307.46" ry="2.4637" cy="233.31"/>
+   <text transform="scale(.98783 1.0123)" id="text3332" y="238.7533" word-spacing="0px" fill="#000000" letter-spacing="0px" x="269.81195" font-family="sans-serif" font-size="3.1144px" style="line-height:0%">
+    <tspan id="tspan3334" y="238.7533" x="269.81195">Drawn:</tspan>
+   </text>
+   <text transform="scale(.98783 1.0123)" id="text3348" y="243.65488" word-spacing="0px" fill="#000000" letter-spacing="0px" x="269.81195" font-family="sans-serif" font-size="3.1144px" style="line-height:0%">
+    <tspan id="tspan3350" y="243.65488" x="269.81195" font-family="sans-serif">Checked:</tspan>
+   </text>
+   <text transform="scale(.98783 1.0123)" id="text3364" y="248.60443" word-spacing="0px" fill="#000000" letter-spacing="0px" x="269.81195" font-family="sans-serif" font-size="3.1144px" style="line-height:0%">
+    <tspan id="tspan3366" y="248.60443" x="269.81195" font-family="sans-serif">Approved:</tspan>
+   </text>
+   <text transform="scale(.98783 1.0123)" id="text3380" y="253.90256" word-spacing="0px" fill="#000000" letter-spacing="0px" x="269.81195" font-family="sans-serif" font-size="3.1144px" style="line-height:0%">
+    <tspan id="tspan3382" y="253.90256" x="269.81195" font-family="sans-serif">Approved:</tspan>
+   </text>
+   <text id="BlockACompany" fill-rule="evenodd" y="215.88725" freecad:editable="CompanyName" color="#000000" fill="#000000" freecad:autofill="organization" x="315.71347" font-family="sans-serif" font-size="3.2442px" style="line-height:0%">
+    <tspan id="tspan6595" y="215.88725" x="315.71347" xml:space="preserve">milchuck.com</tspan>
+   </text>
+   <text id="BlockAAddress" fill-rule="evenodd" y="220.90788" freecad:editable="CompanyAddress" color="#000000" fill="#000000" x="315.53922" font-family="sans-serif" font-size="3.2442px" style="line-height:0%">
+    <tspan id="tspan6603" y="220.90788" x="315.53922" xml:space="preserve">1234 Main St</tspan>
+   </text>
+   <text id="BlockB Title1" y="228.18628" word-spacing="0px" freecad:editable="DrawingTitle1" fill="#000000" letter-spacing="0px" freecad:autofill="title" x="316.22888" font-family="sans-serif" font-size="5.2425px" style="line-height:0%">
+    <tspan id="tspan4467" xml:space="preserve">OrdinatePlacementRegression</tspan>
+   </text>
+   <text id="BlockBTitle2" y="234.85683" word-spacing="0px" freecad:editable="DrawingTitle2" fill="#000000" letter-spacing="0px" x="316.43472" font-family="sans" font-size="5.2425px" style="line-height:0%">
+    <tspan id="tspan3762-4" y="234.85683" x="316.43472" xml:space="preserve">Drawing Title 2</tspan>
+   </text>
+   <text id="BlockB Title3" y="240.76007" word-spacing="0px" freecad:editable="DrawingTitle3" fill="#000000" letter-spacing="0px" x="316.43472" font-family="sans" font-size="5.2425px" style="line-height:0%">
+    <tspan id="tspan3766-5" y="240.76007" x="316.43472" xml:space="preserve">Drawing Title 3</tspan>
+   </text>
+   <text id="BlockC DrawingNumber" y="251.48938" stroke-width="1px" word-spacing="0px" freecad:editable="drawing_number" color="#000000" fill="#000000" letter-spacing="0px" x="350.77899" font-family="sans-serif" font-size="3.24px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan3792-9" y="251.48938" x="350.77899" xml:space="preserve">Drawing Number</tspan>
+   </text>
+   <text id="BlockD Revision" y="251.12048" stroke-width="1px" word-spacing="0px" freecad:editable="revision_index" color="#000000" fill="#000000" letter-spacing="0px" x="404.52902" font-family="sans-serif" font-size="3.24px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan3796-0" y="251.12048" x="404.52902" xml:space="preserve">Rev</tspan>
+   </text>
+   <text stroke-linejoin="round" id="BlockE DrawnBy" fill-rule="evenodd" y="242.16412" freecad:editable="DrawnBy" color="#000000" fill="#000000" freecad:autofill="author" stroke-dashoffset="2" x="286.98334" font-family="sans-serif" stroke-linecap="round" font-size="3.24px" style="line-height:0%">
+    <tspan id="tspan6969" y="242.16412" x="286.98334" xml:space="preserve">Steve Milchuck</tspan>
+   </text>
+   <text id="BlockE CheckedBy" fill-rule="evenodd" y="247.37857" freecad:editable="CheckedBy" color="#000000" fill="#000000" x="287.10718" font-family="sans" font-size="3.24px" style="line-height:0%">
+    <tspan id="tspan6973" y="247.37857" x="287.10718" xml:space="preserve">Checked By</tspan>
+   </text>
+   <text id="BlockE Approved1" fill-rule="evenodd" y="252.54764" freecad:editable="Approved1" color="#000000" fill="#000000" x="287.24973" font-family="sans" font-size="3.24px" style="line-height:0%">
+    <tspan id="tspan6977" y="252.54764" x="287.24973" xml:space="preserve">Approved 1</tspan>
+   </text>
+   <text id="BlockE Approved2" fill-rule="evenodd" y="257.71671" freecad:editable="Approved2" color="#000000" fill="#000000" x="287.24973" font-family="sans" font-size="3.24px" style="line-height:0%">
+    <tspan id="tspan6981" y="257.71671" x="287.24973" xml:space="preserve">Approved 2</tspan>
+   </text>
+   <text id="BlockH Scale" y="257.8587" word-spacing="0px" freecad:editable="scale" fill="#000000" letter-spacing="0px" freecad:autofill="scale" x="315.88208" font-family="sans-serif" font-size="3.24px" style="line-height:0%">
+    <tspan id="tspan3770-2" y="257.8587" x="315.88208" xml:space="preserve">1 : 1</tspan>
+   </text>
+   <text id="BlockI Code" y="251.37158" stroke-width="1px" word-spacing="0px" freecad:editable="Code" color="#000000" fill="#000000" letter-spacing="0px" x="324.50211" font-family="sans-serif" font-size="3.24px" style="line-height:0%;text-decoration-line:none;text-indent:0;text-transform:none">
+    <tspan id="tspan3788-7" y="251.37158" x="324.50211" xml:space="preserve">Code</tspan>
+   </text>
+   <text id="BlockJ Size" y="251.20193" word-spacing="0px" fill="#000000" letter-spacing="0px" font-weight="bold" x="314.83453" font-family="sans-serif" font-size="5px" style="line-height:0%">
+    <tspan id="tspan3784" y="251.20193" x="314.83453">B</tspan>
+   </text>
+   <text id="BlockK Weight" y="240.54466" word-spacing="0px" freecad:editable="Weight" fill="#000000" letter-spacing="0px" x="340.56311" font-family="sans-serif" font-size="3.24px" style="line-height:0%">
+    <tspan id="tspan3774-9" y="257.54468" x="340.56311" xml:space="preserve">Weight</tspan>
+   </text>
+   <text id="BlockL Sheet" y="257.8587" word-spacing="0px" freecad:editable="Sheet" fill="#000000" letter-spacing="0px" freecad:autofill="sheet" x="376.99854" font-family="sans-serif" font-size="3.24px" style="line-height:0%">
+    <tspan id="tspan3780-0" y="257.8587" x="376.99854" xml:space="preserve">1 / 1</tspan>
+   </text>
+   <path id="path985" stroke-width=".95832" stroke="#000" fill="none" d="m12.275 139.7h7.288"/>
+   <path id="path987" stroke-width=".95832" stroke="#000" fill="none" d="m411.77 139.7h7.288"/>
+   <path id="path989" stroke-width=".95832" stroke="#000" fill="none" d="m215.9 259.57v7.288"/>
+   <path id="path991" stroke-width=".95832" stroke="#000" fill="none" d="m215.9 12.927v7.288"/>
+   <path id="path1027" stroke-width=".64876" stroke="#000" fill="none" d="m332.28 253.6v5.9241"/>
+   <path id="path1029" stroke-width=".64876" stroke="#000" fill="none" d="m321.48 244.38v8.952"/>
+  </g>
+  <g stroke-linejoin="bevel" fill-rule="evenodd" id="DrawingContent" stroke-width="1" stroke="black" fill="none" stroke-linecap="square">
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-635,381 L-635,-381"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-635,381 L635,381"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-635,-381 L635,-381"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M635,381 L635,-381"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-388.4,279.4 C-388.4,289.341 -396.459,297.4 -406.4,297.4 C-416.341,297.4 -424.4,289.341 -424.4,279.4 C-424.4,269.459 -416.341,261.4 -406.4,261.4 C-396.459,261.4 -388.4,269.459 -388.4,279.4 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-388.4,241.3 C-388.4,251.241 -396.459,259.3 -406.4,259.3 C-416.341,259.3 -424.4,251.241 -424.4,241.3 C-424.4,231.359 -416.341,223.3 -406.4,223.3 C-396.459,223.3 -388.4,231.359 -388.4,241.3 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-388.4,203.2 C-388.4,213.141 -396.459,221.2 -406.4,221.2 C-416.341,221.2 -424.4,213.141 -424.4,203.2 C-424.4,193.259 -416.341,185.2 -406.4,185.2 C-396.459,185.2 -388.4,193.259 -388.4,203.2 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-83.6,266.7 C-83.6,276.641 -91.6589,284.7 -101.6,284.7 C-111.541,284.7 -119.6,276.641 -119.6,266.7 C-119.6,256.759 -111.541,248.7 -101.6,248.7 C-91.6589,248.7 -83.6,256.759 -83.6,266.7 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-32.8,266.7 C-32.8,276.641 -40.8589,284.7 -50.8,284.7 C-60.7411,284.7 -68.8,276.641 -68.8,266.7 C-68.8,256.759 -60.7411,248.7 -50.8,248.7 C-40.8589,248.7 -32.8,256.759 -32.8,266.7 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M18,266.7 C18,276.641 9.94113,284.7 0,284.7 C-9.94113,284.7 -18,276.641 -18,266.7 C-18,256.759 -9.94113,248.7 0,248.7 C9.94113,248.7 18,256.759 18,266.7 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M68.8,266.7 C68.8,276.641 60.7411,284.7 50.8,284.7 C40.8589,284.7 32.8,276.641 32.8,266.7 C32.8,256.759 40.8589,248.7 50.8,248.7 C60.7411,248.7 68.8,256.759 68.8,266.7 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-83.6,-241.3 C-83.6,-231.359 -91.6589,-223.3 -101.6,-223.3 C-111.541,-223.3 -119.6,-231.359 -119.6,-241.3 C-119.6,-251.241 -111.541,-259.3 -101.6,-259.3 C-91.6589,-259.3 -83.6,-251.241 -83.6,-241.3 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-32.8,-241.3 C-32.8,-231.359 -40.8589,-223.3 -50.8,-223.3 C-60.7411,-223.3 -68.8,-231.359 -68.8,-241.3 C-68.8,-251.241 -60.7411,-259.3 -50.8,-259.3 C-40.8589,-259.3 -32.8,-251.241 -32.8,-241.3 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M18,-241.3 C18,-231.359 9.94113,-223.3 0,-223.3 C-9.94113,-223.3 -18,-231.359 -18,-241.3 C-18,-251.241 -9.94113,-259.3 0,-259.3 C9.94113,-259.3 18,-251.241 18,-241.3 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M68.8,-241.3 C68.8,-231.359 60.7411,-223.3 50.8,-223.3 C40.8589,-223.3 32.8,-231.359 32.8,-241.3 C32.8,-251.241 40.8589,-259.3 50.8,-259.3 C60.7411,-259.3 68.8,-251.241 68.8,-241.3 "/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-420.4,279.4 L-406.4,279.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,279.4 L-392.4,279.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,293.4 L-406.4,279.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,279.4 L-406.4,265.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-420.4,241.3 L-406.4,241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,241.3 L-392.4,241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,255.3 L-406.4,241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,241.3 L-406.4,227.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-420.4,203.2 L-406.4,203.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,203.2 L-392.4,203.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,217.2 L-406.4,203.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-406.4,203.2 L-406.4,189.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-115.6,-241.3 L-101.6,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-101.6,-241.3 L-87.6,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-101.6,-227.3 L-101.6,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-101.6,-241.3 L-101.6,-255.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-64.8,-241.3 L-50.8,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-50.8,-241.3 L-36.8,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-50.8,-227.3 L-50.8,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-50.8,-241.3 L-50.8,-255.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-14,-241.3 L4.44089e-15,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,-241.3 L14,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,-227.3 L0,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,-241.3 L0,-255.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M36.8,-241.3 L50.8,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M50.8,-241.3 L64.8,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M50.8,-227.3 L50.8,-241.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M50.8,-241.3 L50.8,-255.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-115.6,266.7 L-101.6,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-101.6,266.7 L-87.6,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-101.6,280.7 L-101.6,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-101.6,266.7 L-101.6,252.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-64.8,266.7 L-50.8,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-50.8,266.7 L-36.8,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-50.8,280.7 L-50.8,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-50.8,266.7 L-50.8,252.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-14,266.7 L4.44089e-15,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,266.7 L14,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,280.7 L0,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,266.7 L0,252.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M36.8,266.7 L50.8,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M50.8,266.7 L64.8,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M50.8,280.7 L50.8,266.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="2.5" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M50.8,266.7 L50.8,252.7"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-1079,-418 L-939,-418"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-939,-418 L-939,-344"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-939,-344 L-1079,-344"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-1079,-344 L-1079,-418"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-672,-825 L-598,-825"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-598,-825 L-598,-685"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-598,-685 L-672,-685"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-672,-685 L-672,-825"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-1108,-316.4 L-910,-316.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-910,-316.4 L-910,-242.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-910,-242.4 L-1108,-242.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-1108,-242.4 L-1108,-316.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-1122.5,-198.3 L-895.5,-198.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-895.5,-198.3 L-895.5,-124.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-895.5,-124.3 L-1122.5,-124.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-1122.5,-124.3 L-1122.5,-198.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-1108,-80.2 L-910,-80.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-910,-80.2 L-910,-6.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-910,-6.2 L-1108,-6.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-1108,-6.2 L-1108,-80.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-138.6,656 L-64.6,656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-64.6,656 L-64.6,854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-64.6,854 L-138.6,854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-138.6,854 L-138.6,656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-7.8,656 L66.2,656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M66.2,656 L66.2,854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M66.2,854 L-7.8,854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-7.8,854 L-7.8,656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M123,656 L197,656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M197,656 L197,854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M197,854 L123,854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M123,854 L123,656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M253.8,656 L327.8,656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M327.8,656 L327.8,854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M327.8,854 L253.8,854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M253.8,854 L253.8,656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-138.6,-854 L-64.6,-854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-64.6,-854 L-64.6,-656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-64.6,-656 L-138.6,-656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-138.6,-656 L-138.6,-854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-7.8,-854 L66.2,-854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M66.2,-854 L66.2,-656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M66.2,-656 L-7.8,-656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-7.8,-656 L-7.8,-854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M123,-854 L197,-854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M197,-854 L197,-656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M197,-656 L123,-656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M123,-656 L123,-854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M253.8,-854 L327.8,-854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M327.8,-854 L327.8,-656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M327.8,-656 L253.8,-656"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="6" stroke="#00ff00" font-style="normal" fill="none" stroke-dashoffset="0" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" stroke-dasharray="72,18" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M253.8,-656 L253.8,-854"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,1593.6,1673.4)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,1593.6,1635.3)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,1593.6,1597.2)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,1898.4,1660.7)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,1949.2,1660.7)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1660.7)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2050.8,1660.7)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,1898.4,1152.7)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,1949.2,1152.7)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1152.7)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2050.8,1152.7)" stroke-width="1.25" stroke="#4f4f4f" font-style="normal" fill="#ffffff" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778" fill-opacity="1">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,70 L0,-70 M70,0 L-70,0"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,932.945,1707.84)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">0 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-666.2,381 L-941.723,381"/>
+   </g>
+   <g stroke-linejoin="round" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-609.606,381 C-609.606,395.025 -620.975,406.394 -635,406.394 C-649.025,406.394 -660.394,395.025 -660.394,381 C-660.394,366.975 -649.025,355.606 -635,355.606 C-620.975,355.606 -609.606,366.975 -609.606,381 M-622.39,381 C-622.39,387.964 -628.036,393.61 -635,393.61 C-641.964,393.61 -647.61,387.964 -647.61,381 C-647.61,374.036 -641.964,368.39 -635,368.39 C-628.036,368.39 -622.39,374.036 -622.39,381 M-669.151,381 L-600.849,381 M-635,346.849 L-635,415.151"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,1,-1,0,1432.16,2090.95)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">0 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-635,158.2 L-635,822.277"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,909.023,1606.24)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">0.4 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-666.2,279.4 L-918.012,279.4"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,892.914,1488.14)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">0.55 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-666.2,241.3 L-701.564,241.3 L-866.593,161.3 L-901.957,161.3"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,910.203,1370.04)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">0.7 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-666.2,203.2 L-704.135,203.2 L-881.166,43.2 L-919.102,43.2"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,-1,1,0,1831.24,715.188)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">2.1 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-101.6,412.2 L-101.6,-840.344"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,-1,1,0,1962.04,719.836)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">2.3 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-50.8,412.2 L-50.8,600.768 L29.2,-1033.49 L29.2,-844.918"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,-1,1,0,2092.84,720.391)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">2.5 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,412.2 L0,600.847 L160,-1034.09 L160,-845.445"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,-1,1,0,2223.64,719.75)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">2.7 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M50.8,412.2 L50.8,600.761 L290.8,-1033.44 L290.8,-844.875"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,1,-1,0,1965.56,2072.81)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">2.1 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-101.6,158.2 L-101.6,840.344"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,1,-1,0,2096.36,2068.16)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">2.3 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M-50.8,158.2 L-50.8,55.1923 L29.2,947.926 L29.2,844.918"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,1,-1,0,2227.16,2067.61)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">2.5 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M0,158.2 L0,55.1132 L160,948.532 L160,845.445"/>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(0,1,-1,0,2357.96,2068.25)" stroke-width="1" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="square" font-size="35.2778">
+    <text y="93" stroke="none" font-style="normal" fill="#212529" font-weight="400" x="4" font-family="osifont" font-size="67" fill-opacity="1" xml:space="preserve">2.7 in</text>
+   </g>
+   <g stroke-linejoin="bevel" transform="matrix(1,0,0,1,2000,1394)" stroke-width="1.3" stroke="#212529" font-style="normal" fill="none" font-weight="400" stroke-opacity="1" font-family="Noto Sans" stroke-linecap="round" font-size="35.2778">
+    <path vector-effect="none" fill-rule="evenodd" d="M50.8,158.2 L50.8,55.1987 L290.8,947.876 L290.8,844.875"/>
+   </g>
+  </g>
+ </g>
+</svg>

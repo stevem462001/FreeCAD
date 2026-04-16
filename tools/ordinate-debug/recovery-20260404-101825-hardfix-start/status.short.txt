@@ -1,0 +1,23 @@
+ M src/Mod/TechDraw/App/DrawViewOrdinateDimension.cpp
+ M src/Mod/TechDraw/App/DrawViewOrdinateDimension.h
+ M src/Mod/TechDraw/Gui/CommandCreateDims.cpp
+ M src/Mod/TechDraw/Gui/DlgPrefsTechDrawDimensions.ui
+ M src/Mod/TechDraw/Gui/DlgPrefsTechDrawDimensionsImp.cpp
+ M src/Mod/TechDraw/Gui/QGIViewDimension.cpp
+ M src/Mod/TechDraw/Gui/QGIViewDimension.h
+ M src/Mod/TechDraw/Gui/Resources/TechDraw.qrc
+ M src/Mod/TechDraw/Gui/ViewProviderPage.cpp
+ M src/Mod/TechDraw/TDTest/DrawViewOrdinateLayoutTest.py
+ M src/Mod/TechDraw/TestTechDrawGui.py
+?? src/Mod/TechDraw/Gui/Resources/icons/TechDraw_OrdinateDimension2.svg
+?? tools/ordinate-debug/ORDINATE_TODO.md
+?? tools/ordinate-debug/export-ordinate-svg.py
+?? tools/ordinate-debug/generate-ordinate-regression-doc.py
+?? tools/ordinate-debug/inline-preview.py
+?? tools/ordinate-debug/recovery-20260403-073659/
+?? tools/ordinate-debug/recovery-20260404-041712-pre-flush/
+?? tools/ordinate-debug/recovery-20260404-101825-hardfix-start/
+?? tools/ordinate-debug/results/
+?? tools/ordinate-debug/run-ordinate-placement-regression.sh
+?? tools/ordinate-debug/score-ordinate-regression.py
+?? tools/ordinate-debug/score-ordinate-rendered.py

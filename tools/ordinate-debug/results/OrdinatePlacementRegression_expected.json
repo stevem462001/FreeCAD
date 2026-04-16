@@ -1,0 +1,126 @@
+{
+  "boxes": [
+    {
+      "center_x": -100.9,
+      "center_y": -38.099999999999994,
+      "width": 14.0,
+      "height": 7.4,
+      "label": "0 in",
+      "axis": 1,
+      "dim_name": "OrdinateDimension"
+    },
+    {
+      "center_x": -63.5,
+      "center_y": -75.5,
+      "width": 7.4,
+      "height": 14.0,
+      "label": "0 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension001"
+    },
+    {
+      "center_x": -100.9,
+      "center_y": -27.939999999999994,
+      "width": 19.799999999999997,
+      "height": 7.4,
+      "label": "0.4 in",
+      "axis": 1,
+      "dim_name": "OrdinateDimension002"
+    },
+    {
+      "center_x": -100.9,
+      "center_y": -16.129999999999995,
+      "width": 22.7,
+      "height": 7.4,
+      "label": "0.55 in",
+      "axis": 1,
+      "dim_name": "OrdinateDimension003"
+    },
+    {
+      "center_x": -100.9,
+      "center_y": -4.319999999999997,
+      "width": 19.799999999999997,
+      "height": 7.4,
+      "label": "0.7 in",
+      "axis": 1,
+      "dim_name": "OrdinateDimension004"
+    },
+    {
+      "center_x": -10.160000000000004,
+      "center_y": 75.5,
+      "width": 7.4,
+      "height": 19.799999999999997,
+      "label": "2.1 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension005"
+    },
+    {
+      "center_x": 2.9199999999999946,
+      "center_y": 75.5,
+      "width": 7.4,
+      "height": 19.799999999999997,
+      "label": "2.3 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension006"
+    },
+    {
+      "center_x": 16.0,
+      "center_y": 75.5,
+      "width": 7.4,
+      "height": 19.799999999999997,
+      "label": "2.5 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension007"
+    },
+    {
+      "center_x": 29.08,
+      "center_y": 75.5,
+      "width": 7.4,
+      "height": 19.799999999999997,
+      "label": "2.7 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension008"
+    },
+    {
+      "center_x": -10.160000000000004,
+      "center_y": -75.5,
+      "width": 7.4,
+      "height": 19.799999999999997,
+      "label": "2.1 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension009"
+    },
+    {
+      "center_x": 2.9199999999999946,
+      "center_y": -75.5,
+      "width": 7.4,
+      "height": 19.799999999999997,
+      "label": "2.3 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension010"
+    },
+    {
+      "center_x": 16.0,
+      "center_y": -75.5,
+      "width": 7.4,
+      "height": 19.799999999999997,
+      "label": "2.5 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension011"
+    },
+    {
+      "center_x": 29.08,
+      "center_y": -75.5,
+      "width": 7.4,
+      "height": 19.799999999999997,
+      "label": "2.7 in",
+      "axis": 0,
+      "dim_name": "OrdinateDimension012"
+    }
+  ],
+  "template": {
+    "path": "/home/steve/Documents/MyCodexFolder/FreecadDevelopment/FreeCAD/src/Mod/TechDraw/Templates/ASME/ANSIB_Landscape.svg",
+    "width_mm": 431.8,
+    "height_mm": 279.4
+  }
+}

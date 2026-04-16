@@ -2497,6 +2497,11 @@ public:
         , companionPreviewActive(false)
         , companionPreviewJustSpawned(false)
         , forcedPreviewAxis(-1)
+        , previewPlacementArmed(false)
+        , previewBoundaryAxis(-1)
+        , previewBoundarySideSign(0)
+        , previewBoundaryPrevValid(false)
+        , previewBoundaryPrevInside(false)
     {
     }
 
@@ -2560,6 +2565,7 @@ public:
             if (state == State::PlaceDimension && previewDim) {
                 Gui::Command::abortCommand();
                 previewDim = nullptr;
+                previewPlacementArmed = false;
                 targetRef = ReferenceEntry();
                 placingOriginZero = false;
                 clearCompanionPreviewState();
@@ -2577,6 +2583,21 @@ public:
         }
 
         if (state == State::PlaceDimension && previewDim) {
+            if (!placingOriginZero) {
+                // Keep click-to-place behavior aligned with live preview state.
+                updatePreviewFromMouse();
+                bool previewVisible = true;
+                if (auto* vp = currentOrdinateViewProvider()) {
+                    if (auto* qgi = vp->getQView()) {
+                        previewVisible = qgi->isVisible();
+                    }
+                }
+                if (!previewPlacementArmed || !previewVisible) {
+                    // Require valid outside-border intent for normal ordinate placement.
+                    event->accept();
+                    return;
+                }
+            }
             placeCurrentDimension();
             event->accept();
             return;
@@ -2674,6 +2695,18 @@ private:
     bool companionPreviewActive;
     bool companionPreviewJustSpawned;
     int forcedPreviewAxis;
+    bool previewPlacementArmed;
+    int previewBoundaryAxis;
+    int previewBoundarySideSign;
+    bool previewBoundaryPrevValid;
+    bool previewBoundaryPrevInside;
+
+    struct PlacementBoundaryIntent
+    {
+        bool valid = false;
+        int axis = -1;  // 1 => Y ordinate (left/right), 0 => X ordinate (top/bottom)
+        int sideSign = 0;
+    };
 
     ViewProviderDimension* currentOrdinateViewProvider() const
     {
@@ -2841,6 +2874,11 @@ private:
         companionPreviewActive = false;
         companionPreviewJustSpawned = false;
         forcedPreviewAxis = -1;
+        previewPlacementArmed = false;
+        previewBoundaryAxis = -1;
+        previewBoundarySideSign = 0;
+        previewBoundaryPrevValid = false;
+        previewBoundaryPrevInside = false;
     }
 
     bool datumEquivalentToActiveOrigin(App::DocumentObject* obj, const std::string& subName) const
@@ -3032,6 +3070,85 @@ private:
         }
         bounds = partFeat->getBoundingBox();
         return bounds.IsValid();
+    }
+
+    bool tryBuildViewBorderRect(const Base::BoundBox3d& bounds, QRectF& rectOut) const
+    {
+        if (!bounds.IsValid()) {
+            return false;
+        }
+        const double left = Rez::guiX(bounds.MinX);
+        const double right = Rez::guiX(bounds.MaxX);
+        const double top = -Rez::guiX(bounds.MaxY);
+        const double bottom = -Rez::guiX(bounds.MinY);
+        rectOut = QRectF(QPointF(left, top), QPointF(right, bottom)).normalized();
+        return rectOut.isValid();
+    }
+
+    bool pointInsideViewBorder(const QRectF& borderRect, const QPointF& cursorView, double tol) const
+    {
+        return cursorView.x() >= (borderRect.left() - tol)
+            && cursorView.x() <= (borderRect.right() + tol)
+            && cursorView.y() >= (borderRect.top() - tol)
+            && cursorView.y() <= (borderRect.bottom() + tol);
+    }
+
+    PlacementBoundaryIntent boundaryIntentFromOutsideCursor(const QRectF& borderRect,
+                                                            const QPointF& cursorView,
+                                                            double armTol) const
+    {
+        PlacementBoundaryIntent intent;
+        double bestOver = armTol;
+        enum class Side
+        {
+            None,
+            Left,
+            Right,
+            Bottom,
+            Top
+        };
+        Side best = Side::None;
+        auto consider = [&](double over, Side side) {
+            if (over > bestOver) {
+                bestOver = over;
+                best = side;
+            }
+        };
+
+        const double overLeft = borderRect.left() - cursorView.x();
+        const double overRight = cursorView.x() - borderRect.right();
+        const double overBottom = cursorView.y() - borderRect.bottom();
+        const double overTop = borderRect.top() - cursorView.y();
+        consider(overLeft, Side::Left);
+        consider(overRight, Side::Right);
+        consider(overBottom, Side::Bottom);
+        consider(overTop, Side::Top);
+
+        switch (best) {
+            case Side::Left:
+                intent.valid = true;
+                intent.axis = 1;
+                intent.sideSign = -1;
+                break;
+            case Side::Right:
+                intent.valid = true;
+                intent.axis = 1;
+                intent.sideSign = 1;
+                break;
+            case Side::Bottom:
+                intent.valid = true;
+                intent.axis = 0;
+                intent.sideSign = 1;
+                break;
+            case Side::Top:
+                intent.valid = true;
+                intent.axis = 0;
+                intent.sideSign = -1;
+                break;
+            case Side::None:
+                break;
+        }
+        return intent;
     }
 
     int outwardSideSignForOriginAxis(bool useYAxis,
@@ -4107,6 +4224,11 @@ struct OrdinateNeighborLabel
             return;
         }
         previewDim->ShowEndpointGlyph.setValue(true);
+        previewPlacementArmed = false;
+        previewBoundaryAxis = -1;
+        previewBoundarySideSign = 0;
+        previewBoundaryPrevValid = false;
+        previewBoundaryPrevInside = false;
 
         state = State::PlaceDimension;
         updatePreviewFromMouse();
@@ -4122,25 +4244,116 @@ struct OrdinateNeighborLabel
         Base::Vector3d target = resolveProjectedRefPoint(partFeat, targetRef);
         Base::Vector3d cursor = mapMouseToApp();
         Base::Vector3d drag = cursor - target;
+        const QPointF cursorView = mapMouseToViewScene();
+        Base::BoundBox3d viewBounds;
+        const bool haveBounds = getViewBounds(viewBounds);
+        QRectF viewBorderRect;
+        const bool haveViewBorderRect = haveBounds && tryBuildViewBorderRect(viewBounds, viewBorderRect);
+        auto setPreviewVisible = [&](bool visible) {
+            if (auto* vp = currentOrdinateViewProvider()) {
+                if (auto* qgi = vp->getQView()) {
+                    qgi->setVisible(visible);
+                }
+            }
+        };
+
+        const bool boundaryGateActive =
+            !placingOriginZero && haveViewBorderRect && !(forcedPreviewAxis == 0 || forcedPreviewAxis == 1);
+
+        const double dragMagnitude = std::hypot(drag.x, drag.y);
+        const double armThreshold = std::max(0.35, 0.5 * std::max(0.0, ordinatePrefSnapStep()));
+        bool cursorOutsideBoundary = false;
+        if (boundaryGateActive) {
+            const double armTolApp = std::max(0.20, 0.25 * std::max(0.0, ordinatePrefSnapStep()));
+            const double insideTolApp = std::max(0.05, 0.10 * std::max(0.0, ordinatePrefSnapStep()));
+            const double armTolView = Rez::guiX(armTolApp);
+            const double insideTolView = Rez::guiX(insideTolApp);
+            const bool cursorInsideBounds =
+                pointInsideViewBorder(viewBorderRect, cursorView, insideTolView);
+            cursorOutsideBoundary = !cursorInsideBounds;
+            if (!previewBoundaryPrevValid) {
+                // Treat the first frame as if we came from inside so edge/vertex
+                // picks can arm preview on the first outward move.
+                previewBoundaryPrevValid = true;
+                previewBoundaryPrevInside = true;
+            }
+            const bool crossingOutside =
+                previewBoundaryPrevValid && previewBoundaryPrevInside && !cursorInsideBounds;
+            const PlacementBoundaryIntent outsideIntent = !cursorInsideBounds
+                ? boundaryIntentFromOutsideCursor(viewBorderRect, cursorView, armTolView)
+                : PlacementBoundaryIntent();
+
+            if (!previewPlacementArmed) {
+                if (crossingOutside && outsideIntent.valid) {
+                    // Crossing only arms the initial preview.
+                    previewPlacementArmed = true;
+                    previewBoundaryAxis = outsideIntent.axis;
+                    previewBoundarySideSign = outsideIntent.sideSign;
+                }
+            }
+            else if (outsideIntent.valid) {
+                // Once armed, preview follows whichever boundary side the cursor
+                // is currently outside of until placement click.
+                previewBoundaryAxis = outsideIntent.axis;
+                previewBoundarySideSign = outsideIntent.sideSign;
+            }
+            previewBoundaryPrevInside = cursorInsideBounds;
+        }
+        else if (placingOriginZero) {
+            if (dragMagnitude >= armThreshold) {
+                previewPlacementArmed = true;
+            }
+        }
+        else {
+            if (dragMagnitude >= armThreshold) {
+                previewPlacementArmed = true;
+            }
+        }
+        const bool directionArmed = previewPlacementArmed;
+
+        if (boundaryGateActive
+            && (!directionArmed || !cursorOutsideBoundary
+                || !(previewBoundaryAxis == 0 || previewBoundaryAxis == 1)
+                || previewBoundarySideSign == 0)) {
+            // In boundary-gated mode, preview exists only when outside border after crossing.
+            previewDim->ShowEndpointGlyph.setValue(false);
+            setPreviewVisible(false);
+            return;
+        }
+
+        setPreviewVisible(true);
+        previewDim->ShowEndpointGlyph.setValue(true);
 
         const double ax = std::fabs(drag.x);
         const double ay = std::fabs(drag.y);
-        const bool horizontalDrag = ax >= ay * 0.40;
-        bool useYAxis = horizontalDrag;  // horizontal drag => vertical ordinate values
-        if (placingOriginZero) {
-            const double axisDeadband = std::max(0.2, 0.5 * std::max(0.0, ordinatePrefSnapStep()));
-            if (ax <= axisDeadband && ay <= axisDeadband) {
-                int preferredAxis = findMissingDatumAxisForActiveOrigin();
-                if (preferredAxis < 0 && (selectionAxisHint == 0 || selectionAxisHint == 1)) {
-                    preferredAxis = (selectionAxisHint == 1) ? 0 : 1;
-                }
-                if (preferredAxis == 0 || preferredAxis == 1) {
-                    useYAxis = (preferredAxis == 1);
-                }
-            }
-        }
+        bool useYAxis = false;
         if (forcedPreviewAxis == 0 || forcedPreviewAxis == 1) {
             useYAxis = (forcedPreviewAxis == 1);
+        }
+        else if (boundaryGateActive && directionArmed && (previewBoundaryAxis == 0 || previewBoundaryAxis == 1)) {
+            // Latch to the first crossed border side for this preview.
+            useYAxis = (previewBoundaryAxis == 1);
+        }
+        else if (!directionArmed && !placingOriginZero) {
+            // Until the user drags away from the picked feature, keep the preview on
+            // its default axis to avoid transient side flips/reflow spikes.
+            useYAxis = previewDim->Axis.getValue() == 1;
+        }
+        else {
+            const bool horizontalDrag = ax >= ay * 0.40;
+            useYAxis = horizontalDrag;  // horizontal drag => vertical ordinate values
+            if (placingOriginZero) {
+                const double axisDeadband = std::max(0.2, 0.5 * std::max(0.0, ordinatePrefSnapStep()));
+                if (ax <= axisDeadband && ay <= axisDeadband) {
+                    int preferredAxis = findMissingDatumAxisForActiveOrigin();
+                    if (preferredAxis < 0 && (selectionAxisHint == 0 || selectionAxisHint == 1)) {
+                        preferredAxis = (selectionAxisHint == 1) ? 0 : 1;
+                    }
+                    if (preferredAxis == 0 || preferredAxis == 1) {
+                        useYAxis = (preferredAxis == 1);
+                    }
+                }
+            }
         }
 
         previewDim->Axis.setValue(useYAxis ? "Y" : "X");
@@ -4153,8 +4366,6 @@ struct OrdinateNeighborLabel
         const double dragAlong = useYAxis ? drag.x : drag.y;
         double baselineAlong = originAlong;
         double snappedOffset = 0.0;
-        Base::BoundBox3d viewBounds;
-        const bool haveBounds = getViewBounds(viewBounds);
         const bool shiftOverride = (QApplication::keyboardModifiers() & Qt::ShiftModifier);
         const bool lockOffset = ordinatePrefLockFirstOffset() && !shiftOverride;
         double lockedDistance = 0.0;
@@ -4193,9 +4404,16 @@ struct OrdinateNeighborLabel
         const double maxAlong = haveBounds
             ? (useYAxis ? viewBounds.MaxX : viewBounds.MaxY)
             : std::max(originAlong, targetAlong);
-        int sideSign = (dragAlong >= 0.0) ? 1 : -1;
-        if (std::abs(dragAlong) < 1.0e-6) {
-            sideSign = (cursorAlong >= originAlong) ? 1 : -1;
+        int sideSign = 1;
+        if (boundaryGateActive && directionArmed && (previewBoundaryAxis == (useYAxis ? 1 : 0))
+            && previewBoundarySideSign != 0) {
+            sideSign = previewBoundarySideSign;
+        }
+        else {
+            sideSign = (dragAlong >= 0.0) ? 1 : -1;
+            if (std::abs(dragAlong) < 1.0e-6) {
+                sideSign = (cursorAlong >= originAlong) ? 1 : -1;
+            }
         }
         if (companionPreviewActive && companionPreviewJustSpawned) {
             companionPreviewJustSpawned = false;
@@ -4314,7 +4532,8 @@ struct OrdinateNeighborLabel
                     : -1)
             : ((baselineAlong >= originAlong) ? 1 : -1);
         const double preferredAcrossCoord = targetAcross;
-        const auto neighbors = (placingOriginZero && !companionPreviewActive)
+        const bool enableNeighborResolution = directionArmed;
+        const auto neighbors = ((placingOriginZero && !companionPreviewActive) || !enableNeighborResolution)
             ? std::vector<OrdinateNeighborLabel>{}
             : collectNeighborLabels(useYAxis, sideSignForNeighbors, fontFamily, fontSize);
         const double boundMinRaw = haveBounds
@@ -4400,7 +4619,7 @@ struct OrdinateNeighborLabel
 
         // Keep preview and committed placement behavior aligned: perform the
         // same neighbor reflow during hover so click-time does not cause a large jump.
-        if (!placingOriginZero) {
+        if (!placingOriginZero && enableNeighborResolution) {
             applyPlacementReflow();
         }
 
